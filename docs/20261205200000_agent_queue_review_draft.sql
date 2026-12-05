@@ -116,6 +116,26 @@ begin
   if p_worker_id is null or length(trim(p_worker_id))<3 or length(p_worker_id)>120 or p_lease_seconds is null or p_lease_seconds not between 15 and 600 then
     raise exception 'Paramètres worker invalides';
   end if;
+  -- Expire only still-pending approvals. Once approved, the decision is bound
+  -- to the immutable task payload digest and does not inherit the request deadline.
+  update blump_private.owner_approvals oa
+     set status='expired'
+    from blump_private.tasks t
+   where t.owner_approval_id=oa.id
+     and t.status='waiting_approval'
+     and oa.status='pending'
+     and oa.expires_at is not null
+     and oa.expires_at<=v_now;
+  update blump_private.tasks t
+     set status='cancelled',completed_at=v_now,error='approval_expired'
+   where t.status='waiting_approval'
+     and t.owner_approval_id is not null
+     and exists (
+       select 1 from blump_private.owner_approvals oa
+       where oa.id=t.owner_approval_id and oa.status='expired'
+         and oa.expires_at is not null and oa.expires_at<=v_now
+     );
+
   with expired as (
     update blump_private.tasks t set status=case when t.attempt_count>=t.max_attempts then 'failed' else 'queued' end,
       completed_at=case when t.attempt_count>=t.max_attempts then v_now else null end,
@@ -132,7 +152,7 @@ begin
    and a.permissions @> jsonb_build_array(t.action)
   left join blump_private.owner_approvals oa on oa.id=t.owner_approval_id
   where t.status='queued' and t.available_at<=v_now and t.attempt_count<t.max_attempts
-    and (not t.requires_owner_approval or (oa.status='approved' and oa.decided_at is not null and oa.expires_at>v_now and oa.payload_sha256=t.payload_sha256))
+    and (not t.requires_owner_approval or (oa.status='approved' and oa.decided_at is not null and oa.approver_user_id is not null and oa.payload_sha256=t.payload_sha256))
   order by t.priority desc,t.created_at limit 1 for update of t skip locked;
   if not found then return; end if;
   update blump_private.tasks t set status='running',started_at=coalesce(t.started_at,v_now),attempt_count=t.attempt_count+1,
