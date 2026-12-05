@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const sql = await readFile(new URL("../../../../docs/20261205200000_agent_queue_review_draft.sql", import.meta.url), "utf8");
+const sql = await readFile(new URL("../../../docs/20261205200000_agent_queue_review_draft.sql", import.meta.url), "utf8");
 
 test("queue draft refuses any caller-supplied approval exemption", () => {
   assert.match(sql, /p_requires_owner_approval is distinct from true/);
