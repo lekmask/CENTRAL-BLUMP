@@ -53,7 +53,11 @@ begin
      or p_priority is null or p_priority not between 1 and 10 or p_requires_owner_approval is distinct from true then
     raise exception 'Paramètres de tâche invalides';
   end if;
-  select a.id into v_agent_id from blump_private.agents a where a.slug=p_agent_slug and a.status='active';
+  select a.id into v_agent_id
+    from blump_private.agents a
+   where a.slug=p_agent_slug
+     and a.status='active'
+     and a.permissions @> jsonb_build_array(p_action);
   if v_agent_id is null then raise exception 'Agent inconnu ou indisponible'; end if;
   v_digest := encode(sha256(convert_to(p_action || E'\n' || p_payload::text,'UTF8')),'hex');
   insert into blump_private.tasks(agent_id,agent_slug,task_type,action,payload,status,priority,requested_by,idempotency_key,max_attempts,requires_owner_approval,payload_sha256)
@@ -122,7 +126,10 @@ begin
   select 'worker',p_worker_id,case when status='failed' then 'task.dead_lettered' else 'task.lease_expired_requeued' end,
     'task',id::text,jsonb_build_object('attempt',attempt_count) from expired;
   select t.* into v_task from blump_private.tasks t
-  join blump_private.agents a on a.id=t.agent_id and a.status='active'
+  join blump_private.agents a
+    on a.id=t.agent_id
+   and a.status='active'
+   and a.permissions @> jsonb_build_array(t.action)
   left join blump_private.owner_approvals oa on oa.id=t.owner_approval_id
   where t.status='queued' and t.available_at<=v_now and t.attempt_count<t.max_attempts
     and (not t.requires_owner_approval or (oa.status='approved' and oa.decided_at is not null and oa.expires_at>v_now and oa.payload_sha256=t.payload_sha256))
