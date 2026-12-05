@@ -8,6 +8,16 @@ export const AGENTS = Object.freeze([
   { slug: "security-auditor", assistant: "security-auditor-assistant", role: "security", capabilities: ["list_audit_events", "read_metadata"] }
 ]);
 
+const READ_ONLY_ACTIONS = new Set([
+  "list_files",
+  "list_agents",
+  "list_storage_accounts",
+  "list_memories",
+  "read_metadata",
+  "search_files",
+  "list_audit_events"
+]);
+
 const AGENT_BY_SLUG = new Map(AGENTS.map(agent => [agent.slug, agent]));
 const SAFE_TASK_STATES = new Set(["queued", "running", "succeeded", "failed", "needs_approval"]);
 
@@ -81,9 +91,10 @@ export async function runOneTask({ queue, handlers, workerId, leaseSeconds = 60 
     return { status: "rejected", taskId: task.id, reason: validation.reason };
   }
 
-  // Missing/invalid flags default to approval-required; only an explicit false
-  // from the trusted queue adapter may bypass OWNER approval for read-only work.
-  const requiresOwnerApproval = task.requires_owner_approval !== false;
+  // A queue flag cannot exempt arbitrary actions: the worker independently
+  // enforces the read-only allowlist and defaults missing flags to approval.
+  const requiresOwnerApproval = task.requires_owner_approval !== false ||
+    !READ_ONLY_ACTIONS.has(task.action);
   if (requiresOwnerApproval && task.owner_approved_at == null) {
     await queue.fail(task.id, { code: "owner_approval_required", retryable: false, needsApproval: true });
     return { status: "needs_approval", taskId: task.id };
