@@ -33,7 +33,7 @@ Deno.serve(async request => {
   if (request.method === "OPTIONS") return new Response("ok", { headers });
   if (request.method !== "POST") return respond(405, { error: "Méthode non autorisée." });
 
-  const token = request.headers.get("Authorization")?.match(/^Bearer\\s+(.+)$/i)?.[1];
+  const token = request.headers.get("Authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
   if (!token) return respond(401, { error: "Connexion OWNER requise." });
 
   const url = Deno.env.get("SUPABASE_URL");
@@ -108,7 +108,7 @@ Deno.serve(async request => {
         "Ne prétends jamais avoir réalisé une action ou modifié un fichier si cela n'a pas été fait.",
         "N'exécute aucune suppression, déconnexion, restauration, partage externe ou modification de secret sans validation explicite OWNER.",
         "Ne demande jamais de mot de passe, clé privée, jeton ou secret."
-      ].join("\\n")
+      ].join("\n")
     },
     ...(history || []).reverse().map(item => ({ role: item.role, content: item.content })),
     { role: "user", content: message }
