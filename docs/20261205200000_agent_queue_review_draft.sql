@@ -188,7 +188,11 @@ declare v_task blump_private.tasks%rowtype; v_status text;
 begin
   if auth.role()<>'service_role' then raise exception 'service_role requis'; end if;
   select * into v_task from blump_private.tasks where id=p_task_id for update;
-  if not found or v_task.status<>'running' or v_task.lease_owner<>p_worker_id or v_task.lease_expires_at<=now() then raise exception 'Lease invalide ou expirée'; end if;
+  if not found or v_task.status<>'running'
+     or v_task.lease_owner is distinct from p_worker_id
+     or v_task.lease_expires_at is null or v_task.lease_expires_at<=now() then
+    raise exception 'Lease invalide ou expirée';
+  end if;
   v_status:=case when p_retryable and v_task.attempt_count<v_task.max_attempts then 'queued' else 'failed' end;
   update blump_private.tasks set status=v_status,error=left(coalesce(p_error,'execution_failed'),500),
     available_at=case when v_status='queued' then now()+make_interval(secs=>least(300,(2^v_task.attempt_count)::integer)) else available_at end,
