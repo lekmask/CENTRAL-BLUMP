@@ -9,7 +9,8 @@ export const AGENTS = Object.freeze([
 ]);
 
 const AGENT_BY_SLUG = new Map(AGENTS.map(agent => [agent.slug, agent]));
-const SAFE_TASK_STATES = new Set(["queued", "running", "succeeded", "failed", "needs_approval"]);
+// Includes persisted database states and the worker's transient response state.
+const SAFE_TASK_STATES = new Set(["queued", "running", "waiting_approval", "succeeded", "failed", "cancelled", "needs_approval"]);
 
 export function getAgent(slug) {
   return AGENT_BY_SLUG.get(slug) ?? null;
