@@ -5,6 +5,9 @@ const allowedOrigins = new Set([
   "http://localhost:5173",
   "http://127.0.0.1:5173",
   "https://lekmask.github.io",
+  "https://central-blump.vercel.app",
+  "https://central-blump-krs93bangbang-8237.vercel.app",
+  "https://central-blump-kpmgoawkn-krs93bangbang-8237.vercel.app",
   ...(Deno.env.get("CENTRAL_BLUMP_ALLOWED_ORIGINS") || "")
     .split(",").map(value => value.trim()).filter(Boolean)
 ]);
@@ -30,7 +33,7 @@ Deno.serve(async request => {
   if (request.method === "OPTIONS") return new Response("ok", { headers });
   if (request.method !== "POST") return respond(405, { error: "Méthode non autorisée." });
 
-  const token = request.headers.get("Authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
+  const token = request.headers.get("Authorization")?.match(/^Bearer\\s+(.+)$/i)?.[1];
   if (!token) return respond(401, { error: "Connexion OWNER requise." });
 
   const url = Deno.env.get("SUPABASE_URL");
@@ -105,7 +108,7 @@ Deno.serve(async request => {
         "Ne prétends jamais avoir réalisé une action ou modifié un fichier si cela n'a pas été fait.",
         "N'exécute aucune suppression, déconnexion, restauration, partage externe ou modification de secret sans validation explicite OWNER.",
         "Ne demande jamais de mot de passe, clé privée, jeton ou secret."
-      ].join("\n")
+      ].join("\\n")
     },
     ...(history || []).reverse().map(item => ({ role: item.role, content: item.content })),
     { role: "user", content: message }
@@ -122,7 +125,7 @@ Deno.serve(async request => {
       headers: {
         "Authorization": `Bearer ${apiKey}`,
         "Content-Type": "application/json",
-        ...(provider === "openrouter" ? { "HTTP-Referer": "https://central-blump.local", "X-Title": "CENTRAL BLUMP" } : {})
+        ...(provider === "openrouter" ? { "HTTP-Referer": "https://central-blump.vercel.app", "X-Title": "CENTRAL BLUMP" } : {})
       },
       body: JSON.stringify({ model, messages, temperature: 0.3, max_tokens: 900 }),
       signal: controller.signal

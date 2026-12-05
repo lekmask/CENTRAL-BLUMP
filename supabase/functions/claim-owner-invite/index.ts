@@ -5,6 +5,9 @@ const allowedOrigins = new Set([
   "http://localhost:5173",
   "http://127.0.0.1:5173",
   "https://lekmask.github.io",
+  "https://central-blump.vercel.app",
+  "https://central-blump-krs93bangbang-8237.vercel.app",
+  "https://central-blump-kpmgoawkn-krs93bangbang-8237.vercel.app",
   ...(Deno.env.get("CENTRAL_BLUMP_ALLOWED_ORIGINS") || "")
     .split(",").map(value => value.trim()).filter(Boolean)
 ]);
