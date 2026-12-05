@@ -64,8 +64,9 @@ export function planDelegation({ objective, requestedAgents = [] }) {
  */
 export async function runOneTask({ queue, handlers, workerId, leaseSeconds = 60 }) {
   if (!queue || typeof queue.claimNext !== "function" ||
+      typeof queue.heartbeat !== "function" ||
       typeof queue.complete !== "function" || typeof queue.fail !== "function") {
-    throw new TypeError("A durable queue adapter is required.");
+    throw new TypeError("A durable queue adapter with lease heartbeat is required.");
   }
   if (typeof workerId !== "string" || !workerId.trim()) throw new TypeError("workerId is required.");
   const task = await queue.claimNext({ workerId, leaseSeconds });
@@ -96,11 +97,34 @@ export async function runOneTask({ queue, handlers, workerId, leaseSeconds = 60 
     return { status: "rejected", taskId: task.id, reason: "handler_unavailable" };
   }
 
+  let heartbeatFailure = null;
+  let heartbeatWork = Promise.resolve();
+  const heartbeatIntervalMs = Math.max(250, Math.floor(leaseSeconds * 1000 / 3));
+  const heartbeatTimer = setInterval(() => {
+    if (heartbeatFailure) return;
+    heartbeatWork = heartbeatWork.then(async () => {
+      if (heartbeatFailure) return;
+      try {
+        const renewedUntil = await queue.heartbeat(task.id, workerId, leaseSeconds);
+        if (!renewedUntil) throw new Error("queue_heartbeat_not_confirmed");
+      } catch (error) {
+        heartbeatFailure = error;
+      }
+    });
+  }, heartbeatIntervalMs);
+  const stopHeartbeat = async () => {
+    clearInterval(heartbeatTimer);
+    await heartbeatWork;
+  };
+
   try {
     const result = await handler({ task, agent: validation.agent });
+    await stopHeartbeat();
+    if (heartbeatFailure) throw heartbeatFailure;
     await queue.complete(task.id, { result, workerId });
     return { status: "succeeded", taskId: task.id };
   } catch (error) {
+    await stopHeartbeat();
     const safeMessage = error instanceof Error ? error.message.slice(0, 240) : "execution_failed";
     await queue.fail(task.id, { code: "execution_failed", message: safeMessage, retryable: true, workerId });
     return { status: "failed", taskId: task.id };
