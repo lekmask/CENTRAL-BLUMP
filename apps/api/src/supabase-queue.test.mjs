@@ -67,3 +67,24 @@ test("worker identity is mandatory when no task lease was recorded", async () =>
   const adapter = createSupabaseQueueAdapter({ rpc: async () => ({ data: true, error: null }) });
   await assert.rejects(() => adapter.complete("task-12345678", {}), /queue_worker_id_missing/);
 });
+
+test("heartbeat renews a claimed task lease with the claiming worker id", async () => {
+  const calls = [];
+  const adapter = createSupabaseQueueAdapter({
+    rpc: async (name, args) => {
+      calls.push({ name, args });
+      if (name === "claim_blump_task") return { data: [{
+        task_id: "task-87654321", agent_slug: "file-manager", action: "list_files",
+        idempotency_key: "idem-87654321", payload: {}, requires_owner_approval: false,
+        owner_approved_at: null
+      }], error: null };
+      return { data: "2026-12-05T20:01:00Z", error: null };
+    }
+  });
+  await adapter.claimNext({ workerId: "worker-lease" });
+  assert.equal(await adapter.heartbeat("task-87654321", undefined, 60), "2026-12-05T20:01:00Z");
+  assert.deepEqual(calls[1], {
+    name: "heartbeat_blump_task",
+    args: { p_task_id: "task-87654321", p_worker_id: "worker-lease", p_lease_seconds: 60 }
+  });
+});
