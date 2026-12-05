@@ -1,6 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
-import { requireDbSuccess } from "../_shared/storage-audit.ts";
+import { requireDbSuccess } from "../_shared/storage-audit.js";
 import {
   DeleteObjectCommand,
   GetObjectCommand,
