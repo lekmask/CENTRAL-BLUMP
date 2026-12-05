@@ -1,0 +1,26 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+const sql = await readFile(new URL("../../../../docs/20261205200000_agent_queue_review_draft.sql", import.meta.url), "utf8");
+
+test("queue draft refuses any caller-supplied approval exemption", () => {
+  assert.match(sql, /p_requires_owner_approval is distinct from true/);
+  assert.match(sql, /case when p_requires_owner_approval then 'waiting_approval' else 'queued' end/);
+});
+
+test("enqueue accepts only agents explicitly marked active", () => {
+  assert.match(sql, /where a\.slug=p_agent_slug and a\.status='active'/);
+  assert.doesNotMatch(sql, /a\.status in \('planned','active'\)/);
+});
+
+test("claim rechecks active agent status at execution time", () => {
+  assert.match(sql, /join blump_private\.agents a on a\.id=t\.agent_id and a\.status='active'/);
+});
+
+test("worker-only RPCs remain unavailable to authenticated clients", () => {
+  for (const fn of ["claim_blump_task", "heartbeat_blump_task", "complete_blump_task", "fail_blump_task"]) {
+    assert.match(sql, new RegExp(`revoke all on function public\\.${fn}\\([^;]+ from public,anon,authenticated;`));
+    assert.match(sql, new RegExp(`grant execute on function public\\.${fn}\\([^;]+ to service_role;`));
+  }
+});
