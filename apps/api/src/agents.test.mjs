@@ -44,6 +44,25 @@ test("worker never executes unapproved tasks", async () => {
   assert.equal(executed, false);
 });
 
+test("worker runs an explicitly approval-exempt read-only task without an approval timestamp", async () => {
+  let completed = false;
+  const queue = {
+    claimNext: async () => ({
+      id: "2a", agent_slug: "file-manager", action: "list_files",
+      idempotency_key: "task-000002a", payload: {},
+      requires_owner_approval: false, owner_approved_at: null
+    }),
+    complete: async (id, value) => { completed = id === "2a" && value.result.count === 1; },
+    fail: async () => assert.fail("explicitly approval-exempt task must not fail")
+  };
+  const result = await runOneTask({
+    queue, workerId: "test-worker",
+    handlers: { list_files: async () => ({ count: 1 }) }
+  });
+  assert.equal(result.status, "succeeded");
+  assert.equal(completed, true);
+});
+
 test("worker runs only a capability-validated task after approval", async () => {
   let completed = false;
   const queue = {
