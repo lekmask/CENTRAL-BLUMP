@@ -47,11 +47,15 @@ export function createSupabaseQueueAdapter(client) {
     },
 
     async heartbeat(taskId, workerId, leaseSeconds = 60) {
-      return rpc("heartbeat_blump_task", {
+      const renewedUntil = await rpc("heartbeat_blump_task", {
         p_task_id: taskId,
         p_worker_id: workerFor(taskId, workerId),
         p_lease_seconds: leaseSeconds
       });
+      if (typeof renewedUntil !== "string" || !renewedUntil) {
+        throw new Error("queue_heartbeat_not_confirmed");
+      }
+      return renewedUntil;
     },
 
     async complete(taskId, { result = {}, workerId } = {}) {
