@@ -1,5 +1,6 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
 import { createClient } from "npm:@supabase/supabase-js@2";
+import { requireDbSuccess } from "../_shared/storage-audit.js";
 import {
   DeleteObjectCommand,
   GetObjectCommand,
@@ -150,11 +151,10 @@ Deno.serve(async request => {
     .schema("blump_private");
   const actorId = authData.user.id;
   const audit = async (eventType: string, targetId: string | null, details: Record<string, unknown> = {}) => {
-    const { error } = await admin.from("audit_events").insert({
+    await requireDbSuccess(admin.from("audit_events").insert({
       actor_type: "owner", actor_id: actorId, event_type: eventType,
       target_type: "storage_account", target_id: targetId, details
-    });
-    if (error) console.error("CENTRAL BLUMP storage audit write failed.");
+    }), "STORAGE_AUDIT_FAILED");
   };
 
   let body: Record<string, unknown>;
@@ -195,14 +195,14 @@ Deno.serve(async request => {
         p_description: `Identifiants S3 chiffrés CENTRAL BLUMP : ${label}`
       });
       if (vaultError || typeof secretId !== "string") {
-        await admin.from("storage_accounts").update({ status: "error" }).eq("id", account.id);
+        await requireDbSuccess(admin.from("storage_accounts").update({ status: "error" }).eq("id", account.id), "STORAGE_ACCOUNT_STATUS_UPDATE_FAILED");
         await audit("STORAGE_ACCOUNT_ADD_FAILED", account.id, { reason: "vault_store_failed" });
         return respond(503, { error: "Le coffre sécurisé n'a pas accepté les identifiants. Le compte reste désactivé." }, headers);
       }
       const { error: updateError } = await admin.from("storage_accounts")
         .update({ vault_secret_id: secretId }).eq("id", account.id);
       if (updateError) {
-        await admin.from("storage_accounts").update({ status: "error" }).eq("id", account.id);
+        await requireDbSuccess(admin.from("storage_accounts").update({ status: "error" }).eq("id", account.id), "STORAGE_ACCOUNT_STATUS_UPDATE_FAILED");
         await audit("STORAGE_ACCOUNT_ADD_FAILED", account.id, { reason: "metadata_update_failed" });
         return respond(503, { error: "Le compte est enregistré mais son coffre n'a pas pu être lié. Il reste désactivé." }, headers);
       }
@@ -218,12 +218,12 @@ Deno.serve(async request => {
       if (accountError || !account) return respond(404, { error: "Compte de stockage introuvable." }, headers);
 
       if (action === "disable") {
-        const { error } = await admin.from("storage_accounts").update({ status: "disabled", roundtrip_verified_at: null }).eq("id", accountId);
-        if (error) throw new Error("STORAGE_DISABLE_FAILED");
-        await admin.from("storage_routes").delete().eq("storage_account_id", accountId);
-        await admin.from("owner_settings").upsert({
+        // Disable writes first so later failures cannot leave an active policy on a disabled route.
+        await requireDbSuccess(admin.from("owner_settings").upsert({
           key: "storage_policy", value: { writes_enabled: false, ai_memory_writes_enabled: false }, updated_at: new Date().toISOString()
-        });
+        }), "STORAGE_POLICY_DISABLE_FAILED");
+        await requireDbSuccess(admin.from("storage_accounts").update({ status: "disabled", roundtrip_verified_at: null }).eq("id", accountId), "STORAGE_DISABLE_FAILED");
+        await requireDbSuccess(admin.from("storage_routes").delete().eq("storage_account_id", accountId), "STORAGE_ROUTE_DELETE_FAILED");
         await audit("STORAGE_ACCOUNT_DISABLED", accountId);
         return respond(200, { ok: true, message: "Compte désactivé. Les fichiers et identifiants chiffrés sont conservés." }, headers);
       }
@@ -266,10 +266,11 @@ Deno.serve(async request => {
         await audit("STORAGE_ROUNDTRIP_VERIFIED", accountId, { encrypted: true, read_back: true, deleted: true });
         return respond(200, { ok: true, roundtrip_verified_at: verifiedAt, message: "Chiffrement, écriture, lecture, déchiffrement et suppression du fichier témoin vérifiés." }, headers);
       } catch (error) {
-        await admin.from("storage_accounts").update({ status: "error", roundtrip_verified_at: null }).eq("id", accountId);
-        await admin.from("owner_settings").upsert({
+        // Fail closed before attempting to mark the account unhealthy.
+        await requireDbSuccess(admin.from("owner_settings").upsert({
           key: "storage_policy", value: { writes_enabled: false, ai_memory_writes_enabled: false }, updated_at: new Date().toISOString()
-        });
+        }), "STORAGE_POLICY_DISABLE_FAILED");
+        await requireDbSuccess(admin.from("storage_accounts").update({ status: "error", roundtrip_verified_at: null }).eq("id", accountId), "STORAGE_ACCOUNT_STATUS_UPDATE_FAILED");
         await audit("STORAGE_ACCOUNT_TEST_FAILED", accountId, { reason: "storage_test_failed" });
         throw error;
       } finally {
@@ -288,13 +289,12 @@ Deno.serve(async request => {
       if (lookupError || !account || account.status !== "active" || !account.roundtrip_verified_at) {
         return respond(409, { error: "Ce compte doit être actif et avoir réussi le test aller-retour avant affectation." }, headers);
       }
-      const { error } = await admin.from("storage_routes").upsert({
-        namespace, storage_account_id: accountId, is_primary: true, updated_at: new Date().toISOString()
-      });
-      if (error) throw new Error("STORAGE_ROUTE_UPDATE_FAILED");
-      await admin.from("owner_settings").upsert({
+      await requireDbSuccess(admin.from("owner_settings").upsert({
         key: "storage_policy", value: { writes_enabled: false, ai_memory_writes_enabled: false }, updated_at: new Date().toISOString()
-      });
+      }), "STORAGE_POLICY_DISABLE_FAILED");
+      await requireDbSuccess(admin.from("storage_routes").upsert({
+        namespace, storage_account_id: accountId, is_primary: true, updated_at: new Date().toISOString()
+      }), "STORAGE_ROUTE_UPDATE_FAILED");
       await audit("STORAGE_ROUTE_SET", accountId, { namespace });
       return respond(200, { ok: true, namespace, writes_disabled_until_revalidation: true }, headers);
     }
@@ -319,11 +319,11 @@ Deno.serve(async request => {
         }
         if (aiMemoryWritesEnabled && !routeMap.has("IA_MEMORY")) return respond(409, { error: "Aucun compte vérifié n'est affecté à la mémoire IA." }, headers);
       }
-      const { error } = await admin.from("owner_settings").upsert({
+      await audit("STORAGE_WRITE_POLICY_CHANGE_REQUESTED", null, { writes_enabled: writesEnabled, ai_memory_writes_enabled: aiMemoryWritesEnabled });
+      await requireDbSuccess(admin.from("owner_settings").upsert({
         key: "storage_policy", value: { writes_enabled: writesEnabled, ai_memory_writes_enabled: aiMemoryWritesEnabled },
         updated_at: new Date().toISOString()
-      });
-      if (error) throw new Error("STORAGE_POLICY_UPDATE_FAILED");
+      }), "STORAGE_POLICY_UPDATE_FAILED");
       await audit("STORAGE_WRITE_POLICY_SET", null, { writes_enabled: writesEnabled, ai_memory_writes_enabled: aiMemoryWritesEnabled });
       return respond(200, { ok: true, writes_enabled: writesEnabled, ai_memory_writes_enabled: aiMemoryWritesEnabled }, headers);
     }
