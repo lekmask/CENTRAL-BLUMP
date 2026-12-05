@@ -32,3 +32,11 @@ test("enqueue requires an explicit database capability grant", () => {
 test("claim rechecks the capability grant after enqueue", () => {
   assert.match(sql, /a\.permissions @> jsonb_build_array\(t\.action\)/);
 });
+
+test("claim reaper recovers running tasks with missing or expired leases", () => {
+  assert.match(sql, /t\.status='running'\s+and\s+\(t\.lease_expires_at is null or t\.lease_expires_at<=v_now\)/);
+});
+
+test("worker failure rejects missing or mismatched lease ownership", () => {
+  assert.match(sql, /v_task\.lease_owner is distinct from p_worker_id or v_task\.lease_expires_at is null or v_task\.lease_expires_at<=now\(\)/);
+});
