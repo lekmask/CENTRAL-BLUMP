@@ -202,7 +202,7 @@ Deno.serve(async request => {
       const { error: updateError } = await admin.from("storage_accounts")
         .update({ vault_secret_id: secretId }).eq("id", account.id);
       if (updateError) {
-        await admin.from("storage_accounts").update({ status: "error" }).eq("id", account.id);
+        await requireDbSuccess(admin.from("storage_accounts").update({ status: "error" }).eq("id", account.id), "STORAGE_ACCOUNT_STATUS_UPDATE_FAILED");
         await audit("STORAGE_ACCOUNT_ADD_FAILED", account.id, { reason: "metadata_update_failed" });
         return respond(503, { error: "Le compte est enregistré mais son coffre n'a pas pu être lié. Il reste désactivé." }, headers);
       }
@@ -218,11 +218,11 @@ Deno.serve(async request => {
       if (accountError || !account) return respond(404, { error: "Compte de stockage introuvable." }, headers);
 
       if (action === "disable") {
-        const { error } = await admin.from("storage_accounts").update({ status: "disabled", roundtrip_verified_at: null }).eq("id", accountId);
-        if (error) throw new Error("STORAGE_DISABLE_FAILED");
+        // Disable writes first so later failures cannot leave an active policy on a disabled route.
         await requireDbSuccess(admin.from("owner_settings").upsert({
           key: "storage_policy", value: { writes_enabled: false, ai_memory_writes_enabled: false }, updated_at: new Date().toISOString()
         }), "STORAGE_POLICY_DISABLE_FAILED");
+        await requireDbSuccess(admin.from("storage_accounts").update({ status: "disabled", roundtrip_verified_at: null }).eq("id", accountId), "STORAGE_DISABLE_FAILED");
         await requireDbSuccess(admin.from("storage_routes").delete().eq("storage_account_id", accountId), "STORAGE_ROUTE_DELETE_FAILED");
         await audit("STORAGE_ACCOUNT_DISABLED", accountId);
         return respond(200, { ok: true, message: "Compte désactivé. Les fichiers et identifiants chiffrés sont conservés." }, headers);
@@ -266,10 +266,11 @@ Deno.serve(async request => {
         await audit("STORAGE_ROUNDTRIP_VERIFIED", accountId, { encrypted: true, read_back: true, deleted: true });
         return respond(200, { ok: true, roundtrip_verified_at: verifiedAt, message: "Chiffrement, écriture, lecture, déchiffrement et suppression du fichier témoin vérifiés." }, headers);
       } catch (error) {
-        await admin.from("storage_accounts").update({ status: "error", roundtrip_verified_at: null }).eq("id", accountId);
+        // Fail closed before attempting to mark the account unhealthy.
         await requireDbSuccess(admin.from("owner_settings").upsert({
           key: "storage_policy", value: { writes_enabled: false, ai_memory_writes_enabled: false }, updated_at: new Date().toISOString()
         }), "STORAGE_POLICY_DISABLE_FAILED");
+        await requireDbSuccess(admin.from("storage_accounts").update({ status: "error", roundtrip_verified_at: null }).eq("id", accountId), "STORAGE_ACCOUNT_STATUS_UPDATE_FAILED");
         await audit("STORAGE_ACCOUNT_TEST_FAILED", accountId, { reason: "storage_test_failed" });
         throw error;
       } finally {
@@ -318,11 +319,12 @@ Deno.serve(async request => {
         }
         if (aiMemoryWritesEnabled && !routeMap.has("IA_MEMORY")) return respond(409, { error: "Aucun compte vérifié n'est affecté à la mémoire IA." }, headers);
       }
-      const { error } = await admin.from("owner_settings").upsert({
+      // Persist an intent event before changing the write gate; never silently lose the audit trail.
+      await audit("STORAGE_WRITE_POLICY_CHANGE_REQUESTED", null, { writes_enabled: writesEnabled, ai_memory_writes_enabled: aiMemoryWritesEnabled });
+      await requireDbSuccess(admin.from("owner_settings").upsert({
         key: "storage_policy", value: { writes_enabled: writesEnabled, ai_memory_writes_enabled: aiMemoryWritesEnabled },
         updated_at: new Date().toISOString()
-      });
-      if (error) throw new Error("STORAGE_POLICY_UPDATE_FAILED");
+      }), "STORAGE_POLICY_UPDATE_FAILED");
       await audit("STORAGE_WRITE_POLICY_SET", null, { writes_enabled: writesEnabled, ai_memory_writes_enabled: aiMemoryWritesEnabled });
       return respond(200, { ok: true, writes_enabled: writesEnabled, ai_memory_writes_enabled: aiMemoryWritesEnabled }, headers);
     }
