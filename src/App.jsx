@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import AssistantPanel from "./AssistantPanel.jsx";
+import BlompStoragePanel from "./BlompStoragePanel.jsx";
 import { Activity, Archive, Bot, Cloud, Database, File, Folder, HardDrive, Home, LockKeyhole, MessageCircle, Plus, Search, Settings, ShieldCheck, Users, WifiOff } from "lucide-react";
 
 const nav = [
@@ -47,7 +48,7 @@ export default function App() {
       <header className="top"><div className="mobile-brand"><Cloud size={19}/> CENTRAL BLUMP</div><div className="breadcrumb">Espace OWNER <span>/</span> {active}</div><span className="demo-pill"><i/> MODE DÉMO</span></header>
       <section className="hero"><div><p className="eyebrow">ÉCOSYSTÈME INDÉPENDANT</p><h1>{active}</h1><p className="sub">Stockage, mémoire et coordination dans un espace unique.</p></div><div className="hero-art"><Cloud size={34}/></div></section>
       <div className="notice"><WifiOff size={17}/><span>{message}</span></div>
-      {active === "Discussion IA" ? <AssistantPanel /> : <>
+      {active === "Discussion IA" ? <AssistantPanel /> : active === "Comptes stockage" ? <BlompStoragePanel /> : <>
         <section className="stats">
           <article><span>Comptes connectés</span><b>0</b><small>À configurer</small></article>
           <article><span>Stockage vérifié</span><b>—</b><small>Aucune mesure fournisseur</small></article>
