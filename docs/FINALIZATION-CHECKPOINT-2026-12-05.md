@@ -21,8 +21,8 @@
 ## CI / repository status
 
 - GitHub Actions run 36 completed successfully on commit `83aa3283274e39bdeb97d94922fff32c02c7c51e`: unit tests, Deno type-check for the existing Edge Functions, and web build all passed.
-- The current branch head is `3dd54b4f951daef25ffc7d56958ed784fc512d0b`; the later commits only changed documentation/SQL draft content. No CI run or SQL parser/database execution has yet verified the current head's SQL draft.
-- PR #8 remains open and draft. GitHub currently reports it as not mergeable; do not merge until the reason is inspected and resolved.
+- The code-bearing CI-tested commit is `83aa3283274e39bdeb97d94922fff32c02c7c51e`; subsequent commits added or corrected documentation and the SQL review draft. No SQL parser/database execution has verified that draft.
+- PR #8 remains open and draft. GitHub's latest metadata reports it as mergeable, but it must not be merged until the SQL draft is tested in an isolated database and the remaining security blockers are resolved.
 
 ## OWNER onboarding — user action required
 
