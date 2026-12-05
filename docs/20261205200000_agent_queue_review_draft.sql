@@ -63,7 +63,12 @@ begin
   ) then
     raise exception 'Approbation OWNER obligatoire pour cette action';
   end if;
-  if v_agent_id is null then raise exception 'Agent inconnu ou indisponible'; end if;
+  select a.id into v_agent_id
+    from blump_private.agents a
+   where a.slug=p_agent_slug
+     and a.status='active'
+     and a.permissions @> jsonb_build_array(p_action);
+  if v_agent_id is null then raise exception 'Agent inconnu, inactif ou capacité non accordée'; end if;
   v_digest := encode(sha256(convert_to(p_action || E'\n' || p_payload::text,'UTF8')),'hex');
   insert into blump_private.tasks(agent_id,agent_slug,task_type,action,payload,status,priority,requested_by,idempotency_key,max_attempts,requires_owner_approval,payload_sha256)
   values(v_agent_id,p_agent_slug,p_action,p_action,p_payload,case when p_requires_owner_approval then 'waiting_approval' else 'queued' end,
