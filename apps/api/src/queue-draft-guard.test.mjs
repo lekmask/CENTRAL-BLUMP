@@ -24,3 +24,11 @@ test("worker-only RPCs remain unavailable to authenticated clients", () => {
     assert.match(sql, new RegExp(`grant execute on function public\\.${fn}\\([^;]+ to service_role;`));
   }
 });
+
+test("enqueue requires an explicit database capability grant", () => {
+  assert.match(sql, /a\.permissions @> jsonb_build_array\(p_action\)/);
+});
+
+test("claim rechecks the capability grant after enqueue", () => {
+  assert.match(sql, /a\.permissions @> jsonb_build_array\(t\.action\)/);
+});
