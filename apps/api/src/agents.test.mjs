@@ -63,6 +63,44 @@ test("worker runs an explicitly approval-exempt read-only task without an approv
   assert.equal(completed, true);
 });
 
+
+test("worker does not trust an approval-exemption flag for a write action", async () => {
+  let executed = false;
+  const queue = {
+    claimNext: async () => ({
+      id: "3a", agent_slug: "file-manager", action: "delete_file",
+      idempotency_key: "task-000003a", payload: {},
+      requires_owner_approval: false, owner_approved_at: null
+    }),
+    complete: async () => assert.fail("unapproved write must not complete"),
+    fail: async (_id, error) => assert.equal(error.needsApproval, true)
+  };
+  const result = await runOneTask({
+    queue, workerId: "test-worker",
+    handlers: { delete_file: async () => { executed = true; } }
+  });
+  assert.equal(result.status, "rejected");
+  assert.equal(executed, false);
+});
+
+test("worker defaults a missing approval flag to approval-required", async () => {
+  let executed = false;
+  const queue = {
+    claimNext: async () => ({
+      id: "3b", agent_slug: "file-manager", action: "list_files",
+      idempotency_key: "task-000003b", payload: {}, owner_approved_at: null
+    }),
+    complete: async () => assert.fail("missing flag must not bypass approval"),
+    fail: async (_id, error) => assert.equal(error.needsApproval, true)
+  };
+  const result = await runOneTask({
+    queue, workerId: "test-worker",
+    handlers: { list_files: async () => { executed = true; } }
+  });
+  assert.equal(result.status, "needs_approval");
+  assert.equal(executed, false);
+});
+
 test("worker runs only a capability-validated task after approval", async () => {
   let completed = false;
   const queue = {
