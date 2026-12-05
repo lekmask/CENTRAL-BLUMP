@@ -81,7 +81,10 @@ export async function runOneTask({ queue, handlers, workerId, leaseSeconds = 60 
     return { status: "rejected", taskId: task.id, reason: validation.reason };
   }
 
-  if (task.owner_approved_at == null) {
+  // Missing/invalid flags default to approval-required; only an explicit false
+  // from the trusted queue adapter may bypass OWNER approval for read-only work.
+  const requiresOwnerApproval = task.requires_owner_approval !== false;
+  if (requiresOwnerApproval && task.owner_approved_at == null) {
     await queue.fail(task.id, { code: "owner_approval_required", retryable: false, needsApproval: true });
     return { status: "needs_approval", taskId: task.id };
   }
