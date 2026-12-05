@@ -9,7 +9,14 @@ const AGENTS = [
   ["file-manager", "IA Fichiers"],
   ["memory-manager", "IA Mémoire"],
   ["backup-manager", "IA Sauvegardes"],
-  ["security-auditor", "IA Sécurité"]
+  ["security-auditor", "IA Sécurité"],
+  ["central-director-assistant", "Assistant IA centrale"],
+  ["blomp-ia-liaison-assistant", "Assistant BLUMP IA LIAISON"],
+  ["storage-manager-assistant", "Assistant IA Stockage"],
+  ["file-manager-assistant", "Assistant IA Fichiers"],
+  ["memory-manager-assistant", "Assistant IA Mémoire"],
+  ["backup-manager-assistant", "Assistant IA Sauvegardes"],
+  ["security-auditor-assistant", "Assistant IA Sécurité"]
 ];
 
 const QUICK_ACTIONS = [
