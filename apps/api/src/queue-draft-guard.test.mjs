@@ -40,3 +40,15 @@ test("claim reaper recovers running tasks with missing or expired leases", () =>
 test("worker failure rejects missing or mismatched lease ownership", () => {
   assert.match(sql, /v_task\.lease_owner is distinct from p_worker_id or v_task\.lease_expires_at is null or v_task\.lease_expires_at<=now\(\)/);
 });
+
+test("approved tasks remain claimable after the pending approval deadline", () => {
+  const claim = sql.slice(sql.indexOf("create or replace function public.claim_blump_task"));
+  assert.match(claim, /oa\.status='approved' and oa\.decided_at is not null and oa\.approver_user_id is not null and oa\.payload_sha256=t\.payload_sha256/);
+  assert.doesNotMatch(claim, /oa\.expires_at>v_now/);
+});
+
+test("expired pending approvals are marked expired and their waiting tasks are cancelled", () => {
+  const claim = sql.slice(sql.indexOf("create or replace function public.claim_blump_task"));
+  assert.match(claim, /update blump_private\.owner_approvals oa\s+set status='expired'/);
+  assert.match(claim, /update blump_private\.tasks t\s+set status='cancelled',completed_at=v_now,error='approval_expired'/);
+});
