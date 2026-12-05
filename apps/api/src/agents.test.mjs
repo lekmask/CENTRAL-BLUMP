@@ -1,10 +1,17 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { AGENTS, assistantContext, planDelegation, runOneTask, validateTask } from "./agents.mjs";
+import { AGENTS, assistantContext, isKnownTaskState, planDelegation, runOneTask, validateTask } from "./agents.mjs";
 
 test("all seven agents have one dedicated assistant", () => {
   assert.equal(AGENTS.length, 7);
   assert.equal(new Set(AGENTS.map(agent => agent.assistant)).size, 7);
+});
+
+test("task state validation accepts persisted SQL states and worker outcomes", () => {
+  for (const state of ["queued", "running", "waiting_approval", "succeeded", "failed", "cancelled", "needs_approval"]) {
+    assert.equal(isKnownTaskState(state), true, state);
+  }
+  assert.equal(isKnownTaskState("unknown"), false);
 });
 
 test("task validation enforces agent capabilities and idempotency", () => {
