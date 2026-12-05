@@ -88,3 +88,13 @@ test("heartbeat renews a claimed task lease with the claiming worker id", async 
     args: { p_task_id: "task-87654321", p_worker_id: "worker-lease", p_lease_seconds: 60 }
   });
 });
+
+test("heartbeat rejects an empty lease renewal response", async () => {
+  const adapter = createSupabaseQueueAdapter({
+    rpc: async () => ({ data: null, error: null })
+  });
+  await assert.rejects(
+    () => adapter.heartbeat("task-12345678", "worker-01", 60),
+    /queue_heartbeat_not_confirmed/
+  );
+});
