@@ -10,7 +10,7 @@ test("Blomp manager fails closed when audit insertion fails", () => {
 });
 
 test("Blomp manager has no unchecked direct database mutations", () => {
-  assert.doesNotMatch(source, /await admin\.from\([^\n]+\)\.(insert|update|upsert|delete)/);
+  assert.doesNotMatch(source, /^\s*await admin\.from\([^\n]+\)\.(insert|update|upsert|delete)/m);
 });
 
 test("disable action closes writes before disabling account and deleting routes", () => {
