@@ -125,7 +125,7 @@ begin
   left join blump_private.owner_approvals oa on oa.id=t.owner_approval_id
   where t.status='queued' and t.available_at<=v_now and t.attempt_count<t.max_attempts
     and (not t.requires_owner_approval or (oa.status='approved' and oa.decided_at is not null and oa.expires_at>v_now and oa.payload_sha256=t.payload_sha256))
-  order by t.priority desc,t.created_at for update of t skip locked limit 1;
+  order by t.priority desc,t.created_at limit 1 for update of t skip locked;
   if not found then return; end if;
   update blump_private.tasks t set status='running',started_at=coalesce(t.started_at,v_now),attempt_count=t.attempt_count+1,
     lease_owner=p_worker_id,lease_expires_at=v_now+make_interval(secs=>p_lease_seconds)
