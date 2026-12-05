@@ -10,12 +10,12 @@ test("queue draft refuses any caller-supplied approval exemption", () => {
 });
 
 test("enqueue accepts only agents explicitly marked active", () => {
-  assert.match(sql, /where a\.slug=p_agent_slug and a\.status='active'/);
+  assert.match(sql, /where a\\.slug=p_agent_slug\\s+and a\\.status='active'/);
   assert.doesNotMatch(sql, /a\.status in \('planned','active'\)/);
 });
 
 test("claim rechecks active agent status at execution time", () => {
-  assert.match(sql, /join blump_private\.agents a on a\.id=t\.agent_id and a\.status='active'/);
+  assert.match(sql, /join blump_private\\.agents a\\s+on a\\.id=t\\.agent_id\\s+and a\\.status='active'/);
 });
 
 test("worker-only RPCs remain unavailable to authenticated clients", () => {
