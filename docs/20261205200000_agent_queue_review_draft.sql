@@ -130,7 +130,7 @@ begin
     update blump_private.tasks t set status=case when t.attempt_count>=t.max_attempts then 'failed' else 'queued' end,
       completed_at=case when t.attempt_count>=t.max_attempts then v_now else null end,
       available_at=v_now,error='lease_expired',lease_owner=null,lease_expires_at=null
-    where t.status='running' and t.lease_expires_at<=v_now returning t.id,t.status,t.attempt_count
+    where t.status='running' and (t.lease_expires_at is null or t.lease_expires_at<=v_now) returning t.id,t.status,t.attempt_count
   )
   insert into blump_private.audit_events(actor_type,actor_id,event_type,target_type,target_id,details)
   select 'worker',p_worker_id,case when status='failed' then 'task.dead_lettered' else 'task.lease_expired_requeued' end,
