@@ -162,13 +162,24 @@ export default function AssistantPanel() {
   async function requestOwnerAccess() {
     if (!supabase || !session) return;
     setAuthBusy(true);
+    setNotice("");
     try {
-      const { error } = await supabase.rpc("request_blump_owner_access");
-      if (error) throw error;
-      setOwnerStatus("pending");
-      setNotice("Demande enregistrée. L’accès OWNER doit être activé après vérification ; aucun compte n’est automatiquement promu.");
+      const { data, error } = await supabase.functions.invoke("claim-owner-invite", { body: {} });
+      if (error) {
+        let detail = error.message || "Invitation OWNER indisponible.";
+        if (error.context instanceof Response) {
+          const body = await error.context.json();
+          if (typeof body?.error === "string") detail = body.error;
+        }
+        throw new Error(detail);
+      }
+      if (data?.ok !== true) throw new Error("L’invitation OWNER n’a pas été validée.");
+      const { data: allowed, error: verifyError } = await supabase.rpc("is_blump_owner");
+      if (verifyError || allowed !== true) throw new Error("Invitation validée, mais les droits OWNER ne sont pas encore visibles. Recharge la page.");
+      setOwnerStatus("active");
+      setNotice("Invitation OWNER confirmée. Accès activé pour ce compte.");
     } catch (error) {
-      setNotice(error.message || "Demande d’accès impossible.");
+      setNotice(error.message || "Impossible de récupérer l’invitation OWNER. Vérifie que tu utilises l’adresse e-mail invitée.");
     } finally {
       setAuthBusy(false);
     }
@@ -241,7 +252,7 @@ export default function AssistantPanel() {
 
   if (ownerStatus !== "active") return <section className="assistant-panel">
     <div className="assistant-heading"><span><LockKeyhole size={18}/></span><div><h2>Vérification de l’accès OWNER</h2><p>{ownerStatus === "checking" ? "Vérification de ton autorisation…" : ownerStatus === "pending" ? "Ton compte est connecté, mais son rôle OWNER n’a pas encore été activé." : "L’autorisation OWNER n’a pas pu être vérifiée."}</p></div></div>
-    {ownerStatus === "pending" && <button className="primary" onClick={requestOwnerAccess} disabled={authBusy}>Demander l’activation OWNER</button>}
+    {ownerStatus === "pending" && <button className="primary" onClick={requestOwnerAccess} disabled={authBusy}>Récupérer l’invitation OWNER</button>}
     <button className="text-button" onClick={() => supabase.auth.signOut()}>Se déconnecter</button>
     {notice && <p className="assistant-notice" role="status">{notice}</p>}
   </section>;
