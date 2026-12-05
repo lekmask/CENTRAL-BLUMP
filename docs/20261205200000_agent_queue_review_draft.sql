@@ -120,7 +120,7 @@ begin
     update blump_private.tasks t set status=case when t.attempt_count>=t.max_attempts then 'failed' else 'queued' end,
       completed_at=case when t.attempt_count>=t.max_attempts then v_now else null end,
       available_at=v_now,error='lease_expired',lease_owner=null,lease_expires_at=null
-    where t.status='running' and t.lease_expires_at<=v_now returning t.id,t.status,t.attempt_count
+    where t.status='running' and (t.lease_expires_at is null or t.lease_expires_at<=v_now) returning t.id,t.status,t.attempt_count
   )
   insert into blump_private.audit_events(actor_type,actor_id,event_type,target_type,target_id,details)
   select 'worker',p_worker_id,case when status='failed' then 'task.dead_lettered' else 'task.lease_expired_requeued' end,
@@ -180,7 +180,7 @@ declare v_task blump_private.tasks%rowtype; v_status text;
 begin
   if auth.role()<>'service_role' then raise exception 'service_role requis'; end if;
   select * into v_task from blump_private.tasks where id=p_task_id for update;
-  if not found or v_task.status<>'running' or v_task.lease_owner<>p_worker_id or v_task.lease_expires_at<=now() then raise exception 'Lease invalide ou expirée'; end if;
+  if not found or v_task.status<>'running' or v_task.lease_owner is distinct from p_worker_id or v_task.lease_expires_at is null or v_task.lease_expires_at<=now() then raise exception 'Lease invalide ou expirée'; end if;
   v_status:=case when p_retryable and v_task.attempt_count<v_task.max_attempts then 'queued' else 'failed' end;
   update blump_private.tasks set status=v_status,error=left(coalesce(p_error,'execution_failed'),500),
     available_at=case when v_status='queued' then now()+make_interval(secs=>least(300,(2^v_task.attempt_count)::integer)) else available_at end,
