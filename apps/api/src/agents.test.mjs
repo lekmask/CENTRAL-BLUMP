@@ -43,6 +43,7 @@ test("worker never executes unapproved tasks", async () => {
   let executed = false;
   const queue = {
     claimNext: async () => ({ id: "1", agent_slug: "file-manager", action: "list_files", idempotency_key: "task-000001", payload: {}, owner_approved_at: null }),
+    heartbeat: async () => "2026-12-05T20:00:00Z",
     complete: async () => assert.fail("must not complete"),
     fail: async (_id, error) => assert.equal(error.needsApproval, true)
   };
@@ -60,6 +61,7 @@ test("worker rejects a non-capability action even when the queue marks it approv
       idempotency_key: "task-000002b", payload: {},
       requires_owner_approval: false, owner_approved_at: null
     }),
+    heartbeat: async () => "2026-12-05T20:00:00Z",
     complete: async () => assert.fail("ungranted action must not complete"),
     fail: async (_id, error) => { failureCode = error.code; }
   };
@@ -81,6 +83,7 @@ test("worker runs an explicitly approval-exempt read-only task without an approv
       idempotency_key: "task-000002a", payload: {},
       requires_owner_approval: false, owner_approved_at: null
     }),
+    heartbeat: async () => "2026-12-05T20:00:00Z",
     complete: async (id, value) => { completed = id === "2a" && value.result.count === 1; },
     fail: async () => assert.fail("explicitly approval-exempt task must not fail")
   };
@@ -96,11 +99,39 @@ test("worker runs only a capability-validated task after approval", async () => 
   let completed = false;
   const queue = {
     claimNext: async () => ({ id: "2", agent_slug: "file-manager", action: "list_files", idempotency_key: "task-000002", payload: {}, owner_approved_at: "2026-12-05T00:00:00Z" }),
+    heartbeat: async () => "2026-12-05T20:00:00Z",
     complete: async (id, value) => { completed = id === "2" && value.result.count === 0; },
     fail: async () => assert.fail("must not fail")
   };
   const result = await runOneTask({ queue, workerId: "test-worker", handlers: { list_files: async () => ({ count: 0 }) } });
   assert.equal(result.status, "succeeded");
+  assert.equal(completed, true);
+});
+
+test("worker renews its lease while a long-running handler is active", async () => {
+  let heartbeatCount = 0;
+  let completed = false;
+  const queue = {
+    claimNext: async () => ({
+      id: "lease-01", agent_slug: "file-manager", action: "list_files",
+      idempotency_key: "task-lease01", payload: {},
+      requires_owner_approval: false, owner_approved_at: null
+    }),
+    heartbeat: async () => { heartbeatCount += 1; return "2026-12-05T20:00:00Z"; },
+    complete: async () => { completed = true; },
+    fail: async () => assert.fail("successful handler must not fail")
+  };
+  const result = await runOneTask({
+    queue, workerId: "test-worker", leaseSeconds: 3,
+    handlers: {
+      list_files: async () => {
+        await new Promise(resolve => setTimeout(resolve, 1100));
+        return { count: 1 };
+      }
+    }
+  });
+  assert.equal(result.status, "succeeded");
+  assert.ok(heartbeatCount >= 1);
   assert.equal(completed, true);
 });
 
