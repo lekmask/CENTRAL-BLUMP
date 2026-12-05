@@ -12,21 +12,12 @@ Le workflow GitHub Pages construit et publie le front-end à chaque push sur `ma
 ## Première connexion OWNER
 
 1. Ouvrir l’application sur le premier téléphone.
-2. Dans **Discussion IA**, saisir l’adresse e-mail du propriétaire et ouvrir le lien reçu.
-3. Appuyer sur **Demander l’activation OWNER**.
-4. Dans Supabase > Authentication > Users, vérifier que l’adresse est confirmée et relever l’UUID du compte.
-5. Dans SQL Editor, après vérification de l’identité, activer uniquement ce compte :
+2. Dans **Discussion IA**, saisir l’adresse e-mail qui a reçu l’invitation OWNER et ouvrir le lien reçu.
+3. Appuyer sur **Récupérer l’invitation OWNER**.
+4. Le serveur vérifie que l’e-mail est confirmé et correspond à l’invitation en attente, puis active le rôle OWNER.
+5. Sur le deuxième téléphone, se connecter avec le même compte.
 
-```sql
-update blump_private.owner_memberships
-set role = 'owner', status = 'active', updated_at = now()
-where user_id = 'UUID_DU_COMPTE_VERIFIE'
-  and status = 'invited';
-```
-
-Ne pas activer un compte dont l’identité n’a pas été vérifiée. Aucun utilisateur n’est promu automatiquement par le site.
-
-Sur le deuxième téléphone, se connecter avec le même compte. Les conversations sont séparées par agent et récupérées depuis Supabase.
+L’invitation existante est consommable une seule fois. Aucun compte n’est automatiquement promu et aucune adresse e-mail n’est affichée dans le code. Si l’invitation ne correspond pas au compte connecté, vérifie l’adresse e-mail utilisée ; ne crée pas une nouvelle promotion manuelle.
 
 ## Configuration du moteur IA
 
