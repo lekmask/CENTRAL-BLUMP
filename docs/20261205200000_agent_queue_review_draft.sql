@@ -103,7 +103,7 @@ begin
 end; $$;
 
 create or replace function public.claim_blump_task(p_worker_id text,p_lease_seconds integer default 60)
-returns table(task_id uuid,agent_slug text,action text,idempotency_key text,payload jsonb,owner_approved_at timestamptz,lease_expires_at timestamptz,attempt_count integer)
+returns table(task_id uuid,agent_slug text,action text,idempotency_key text,payload jsonb,requires_owner_approval boolean,owner_approved_at timestamptz,lease_expires_at timestamptz,attempt_count integer)
 language plpgsql security definer set search_path = ''
 as $$
 declare v_task blump_private.tasks%rowtype; v_now timestamptz := now();
@@ -133,7 +133,9 @@ begin
   insert into blump_private.audit_events(actor_type,actor_id,event_type,target_type,target_id,details)
   values('worker',p_worker_id,'task.claimed','task',v_task.id::text,jsonb_build_object('attempt',v_task.attempt_count,'lease_expires_at',v_task.lease_expires_at));
   return query select v_task.id,v_task.agent_slug,v_task.action,v_task.idempotency_key,v_task.payload,
-    (select oa.decided_at from blump_private.owner_approvals oa where oa.id=v_task.owner_approval_id),v_task.lease_expires_at,v_task.attempt_count;
+    v_task.requires_owner_approval,
+    (select oa.decided_at from blump_private.owner_approvals oa where oa.id=v_task.owner_approval_id),
+    v_task.lease_expires_at,v_task.attempt_count;
 end; $$;
 
 create or replace function public.heartbeat_blump_task(p_task_id uuid,p_worker_id text,p_lease_seconds integer default 60)
