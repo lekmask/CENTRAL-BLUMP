@@ -47,14 +47,28 @@ begin
      or not exists (select 1 from blump_private.owner_memberships m where m.user_id=v_user_id and m.role='owner' and m.status='active') then
     raise exception 'OWNER AAL2 requis';
   end if;
-  if p_agent_slug is null or length(p_agent_slug)>80 or p_action is null or length(p_action)>100
+  if p_agent_slug is null or length(p_agent_slug)>80
+     or p_action is null or length(p_action)>100
      or p_idempotency_key is null or p_idempotency_key !~ '^[A-Za-z0-9:_-]{8,128}$'
-     or p_payload is null or jsonb_typeof(p_payload)<>'object' or octet_length(p_payload::text)>32768
-     or p_priority is null or p_priority not between 1 and 10 or p_requires_owner_approval is null then
+     or p_payload is null or jsonb_typeof(p_payload)<>'object'
+     or octet_length(p_payload::text)>32768
+     or p_priority is null or p_priority not between 1 and 10
+     or p_requires_owner_approval is null then
     raise exception 'Paramètres de tâche invalides';
   end if;
-  select a.id into v_agent_id from blump_private.agents a where a.slug=p_agent_slug and a.status in ('planned','active');
-  if v_agent_id is null then raise exception 'Agent inconnu ou indisponible'; end if;
+  -- Approval exemptions are server-enforced and limited to explicit read-only actions.
+  if not p_requires_owner_approval and p_action not in (
+    'list_files', 'list_agents', 'list_storage_accounts', 'list_memories',
+    'read_metadata', 'search_files', 'list_audit_events'
+  ) then
+    raise exception 'Approbation OWNER obligatoire pour cette action';
+  end if;
+  select a.id into v_agent_id
+    from blump_private.agents a
+   where a.slug=p_agent_slug
+     and a.status='active'
+     and a.permissions @> jsonb_build_array(p_action);
+  if v_agent_id is null then raise exception 'Agent inconnu, inactif ou capacité non accordée'; end if;
   v_digest := encode(sha256(convert_to(p_action || E'\n' || p_payload::text,'UTF8')),'hex');
   insert into blump_private.tasks(agent_id,agent_slug,task_type,action,payload,status,priority,requested_by,idempotency_key,max_attempts,requires_owner_approval,payload_sha256)
   values(v_agent_id,p_agent_slug,p_action,p_action,p_payload,case when p_requires_owner_approval then 'waiting_approval' else 'queued' end,
@@ -103,7 +117,7 @@ begin
 end; $$;
 
 create or replace function public.claim_blump_task(p_worker_id text,p_lease_seconds integer default 60)
-returns table(task_id uuid,agent_slug text,action text,idempotency_key text,payload jsonb,owner_approved_at timestamptz,lease_expires_at timestamptz,attempt_count integer)
+returns table(task_id uuid,agent_slug text,action text,idempotency_key text,payload jsonb,requires_owner_approval boolean,owner_approved_at timestamptz,lease_expires_at timestamptz,attempt_count integer)
 language plpgsql security definer set search_path = ''
 as $$
 declare v_task blump_private.tasks%rowtype; v_now timestamptz := now();
@@ -116,7 +130,7 @@ begin
     update blump_private.tasks t set status=case when t.attempt_count>=t.max_attempts then 'failed' else 'queued' end,
       completed_at=case when t.attempt_count>=t.max_attempts then v_now else null end,
       available_at=v_now,error='lease_expired',lease_owner=null,lease_expires_at=null
-    where t.status='running' and t.lease_expires_at<=v_now returning t.id,t.status,t.attempt_count
+    where t.status='running' and (t.lease_expires_at is null or t.lease_expires_at<=v_now) returning t.id,t.status,t.attempt_count
   )
   insert into blump_private.audit_events(actor_type,actor_id,event_type,target_type,target_id,details)
   select 'worker',p_worker_id,case when status='failed' then 'task.dead_lettered' else 'task.lease_expired_requeued' end,
@@ -133,7 +147,9 @@ begin
   insert into blump_private.audit_events(actor_type,actor_id,event_type,target_type,target_id,details)
   values('worker',p_worker_id,'task.claimed','task',v_task.id::text,jsonb_build_object('attempt',v_task.attempt_count,'lease_expires_at',v_task.lease_expires_at));
   return query select v_task.id,v_task.agent_slug,v_task.action,v_task.idempotency_key,v_task.payload,
-    (select oa.decided_at from blump_private.owner_approvals oa where oa.id=v_task.owner_approval_id),v_task.lease_expires_at,v_task.attempt_count;
+    v_task.requires_owner_approval,
+    (select oa.decided_at from blump_private.owner_approvals oa where oa.id=v_task.owner_approval_id),
+    v_task.lease_expires_at,v_task.attempt_count;
 end; $$;
 
 create or replace function public.heartbeat_blump_task(p_task_id uuid,p_worker_id text,p_lease_seconds integer default 60)
@@ -172,7 +188,11 @@ declare v_task blump_private.tasks%rowtype; v_status text;
 begin
   if auth.role()<>'service_role' then raise exception 'service_role requis'; end if;
   select * into v_task from blump_private.tasks where id=p_task_id for update;
-  if not found or v_task.status<>'running' or v_task.lease_owner<>p_worker_id or v_task.lease_expires_at<=now() then raise exception 'Lease invalide ou expirée'; end if;
+  if not found or v_task.status<>'running'
+     or v_task.lease_owner is distinct from p_worker_id
+     or v_task.lease_expires_at is null or v_task.lease_expires_at<=now() then
+    raise exception 'Lease invalide ou expirée';
+  end if;
   v_status:=case when p_retryable and v_task.attempt_count<v_task.max_attempts then 'queued' else 'failed' end;
   update blump_private.tasks set status=v_status,error=left(coalesce(p_error,'execution_failed'),500),
     available_at=case when v_status='queued' then now()+make_interval(secs=>least(300,(2^v_task.attempt_count)::integer)) else available_at end,
