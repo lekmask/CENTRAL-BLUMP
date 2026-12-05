@@ -17,7 +17,8 @@ The original enqueue RPC accepted agent statuses `planned` and `active`; the cla
 
 Correction in the review draft:
 - enqueue requires `agents.status='active'`;
-- claim joins the agent registry and rechecks `status='active'` at claim time.
+- enqueue also requires `agents.permissions` to contain the exact requested action;
+- claim rechecks both `status='active'` and the current action capability grant at claim time, so revoking a grant after enqueue prevents execution.
 
 Current live audit reports all seven agents are `planned`, so this guard intentionally prevents any new task from being enqueued until an authorized OWNER explicitly activates an agent through the approved workflow. This branch does not activate any agent.
 
