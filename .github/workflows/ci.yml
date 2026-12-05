@@ -27,6 +27,6 @@ jobs:
         with:
           deno-version: 2.x
       - name: Type-check isolated assistant and owner-invite Edge Functions
-        run: deno check --node-modules-dir=auto supabase/functions/central-assistant/index.ts supabase/functions/claim-owner-invite/index.ts
+        run: deno check --node-modules-dir=auto supabase/functions/central-assistant/index.ts supabase/functions/claim-owner-invite/index.ts supabase/functions/blomp-storage-manager/index.ts
       - name: Build web app
         run: npm run build
