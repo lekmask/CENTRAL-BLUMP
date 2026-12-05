@@ -68,7 +68,7 @@ test("worker does not trust an approval-exemption flag for a write action", asyn
   let executed = false;
   const queue = {
     claimNext: async () => ({
-      id: "3a", agent_slug: "file-manager", action: "delete_file",
+      id: "3a", agent_slug: "central-director", action: "delegate",
       idempotency_key: "task-000003a", payload: {},
       requires_owner_approval: false, owner_approved_at: null
     }),
@@ -77,9 +77,9 @@ test("worker does not trust an approval-exemption flag for a write action", asyn
   };
   const result = await runOneTask({
     queue, workerId: "test-worker",
-    handlers: { delete_file: async () => { executed = true; } }
+    handlers: { delegate: async () => { executed = true; } }
   });
-  assert.equal(result.status, "rejected");
+  assert.equal(result.status, "needs_approval");
   assert.equal(executed, false);
 });
 
