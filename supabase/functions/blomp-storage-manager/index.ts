@@ -151,9 +151,8 @@ Deno.serve(async request => {
     .schema("blump_private");
   const actorId = authData.user.id;
   const audit = async (eventType: string, targetId: string | null, details: Record<string, unknown> = {}) => {
-    await requireDbSuccess(admin.from("audit_events").insert({
-      actor_type: "owner", actor_id: actorId, event_type: eventType,
-      target_type: "storage_account", target_id: targetId, details
+    await requireDbSuccess(admin.rpc("append_storage_audit_event", {
+      p_actor_id: actorId, p_event_type: eventType, p_target_id: targetId, p_details: details
     }), "STORAGE_AUDIT_FAILED");
   };
 
@@ -166,12 +165,12 @@ Deno.serve(async request => {
       const [{ data: accounts, error: accountError }, { data: routes, error: routeError }, { data: setting, error: settingError }] = await Promise.all([
         admin.from("storage_accounts").select("id,provider,label,bucket,status,endpoint,region,capacity_bytes,last_verified_at,roundtrip_verified_at,created_at").order("created_at", { ascending: false }),
         admin.from("storage_routes").select("namespace,storage_account_id,is_primary,updated_at").order("namespace"),
-        admin.from("owner_settings").select("value").eq("key", "storage_policy").maybeSingle()
+        admin.rpc("get_storage_policy")
       ]);
       if (accountError || routeError || settingError) throw new Error("STORAGE_INVENTORY_FAILED");
       return respond(200, {
         accounts: accounts || [], routes: routes || [], namespaces: NAMESPACES,
-        settings: setting?.value || { writes_enabled: false, ai_memory_writes_enabled: false }
+        settings: setting || { writes_enabled: false, ai_memory_writes_enabled: false }
       }, headers);
     }
 
@@ -219,8 +218,8 @@ Deno.serve(async request => {
 
       if (action === "disable") {
         // Disable writes first so later failures cannot leave an active policy on a disabled route.
-        await requireDbSuccess(admin.from("owner_settings").upsert({
-          key: "storage_policy", value: { writes_enabled: false, ai_memory_writes_enabled: false }, updated_at: new Date().toISOString()
+        await requireDbSuccess(admin.rpc("set_storage_policy", {
+          p_writes_enabled: false, p_ai_memory_writes_enabled: false
         }), "STORAGE_POLICY_DISABLE_FAILED");
         await requireDbSuccess(admin.from("storage_accounts").update({ status: "disabled", roundtrip_verified_at: null }).eq("id", accountId), "STORAGE_DISABLE_FAILED");
         await requireDbSuccess(admin.from("storage_routes").delete().eq("storage_account_id", accountId), "STORAGE_ROUTE_DELETE_FAILED");
@@ -267,8 +266,8 @@ Deno.serve(async request => {
         return respond(200, { ok: true, roundtrip_verified_at: verifiedAt, message: "Chiffrement, écriture, lecture, déchiffrement et suppression du fichier témoin vérifiés." }, headers);
       } catch (error) {
         // Fail closed before attempting to mark the account unhealthy.
-        await requireDbSuccess(admin.from("owner_settings").upsert({
-          key: "storage_policy", value: { writes_enabled: false, ai_memory_writes_enabled: false }, updated_at: new Date().toISOString()
+        await requireDbSuccess(admin.rpc("set_storage_policy", {
+          p_writes_enabled: false, p_ai_memory_writes_enabled: false
         }), "STORAGE_POLICY_DISABLE_FAILED");
         await requireDbSuccess(admin.from("storage_accounts").update({ status: "error", roundtrip_verified_at: null }).eq("id", accountId), "STORAGE_ACCOUNT_STATUS_UPDATE_FAILED");
         await audit("STORAGE_ACCOUNT_TEST_FAILED", accountId, { reason: "storage_test_failed" });
@@ -289,9 +288,9 @@ Deno.serve(async request => {
       if (lookupError || !account || account.status !== "active" || !account.roundtrip_verified_at) {
         return respond(409, { error: "Ce compte doit être actif et avoir réussi le test aller-retour avant affectation." }, headers);
       }
-      await requireDbSuccess(admin.from("owner_settings").upsert({
-        key: "storage_policy", value: { writes_enabled: false, ai_memory_writes_enabled: false }, updated_at: new Date().toISOString()
-      }), "STORAGE_POLICY_DISABLE_FAILED");
+      await requireDbSuccess(admin.rpc("set_storage_policy", {
+          p_writes_enabled: false, p_ai_memory_writes_enabled: false
+        }), "STORAGE_POLICY_DISABLE_FAILED");
       await requireDbSuccess(admin.from("storage_routes").upsert({
         namespace, storage_account_id: accountId, is_primary: true, updated_at: new Date().toISOString()
       }), "STORAGE_ROUTE_UPDATE_FAILED");
@@ -320,9 +319,8 @@ Deno.serve(async request => {
         if (aiMemoryWritesEnabled && !routeMap.has("IA_MEMORY")) return respond(409, { error: "Aucun compte vérifié n'est affecté à la mémoire IA." }, headers);
       }
       await audit("STORAGE_WRITE_POLICY_CHANGE_REQUESTED", null, { writes_enabled: writesEnabled, ai_memory_writes_enabled: aiMemoryWritesEnabled });
-      await requireDbSuccess(admin.from("owner_settings").upsert({
-        key: "storage_policy", value: { writes_enabled: writesEnabled, ai_memory_writes_enabled: aiMemoryWritesEnabled },
-        updated_at: new Date().toISOString()
+      await requireDbSuccess(admin.rpc("set_storage_policy", {
+        p_writes_enabled: writesEnabled, p_ai_memory_writes_enabled: aiMemoryWritesEnabled
       }), "STORAGE_POLICY_UPDATE_FAILED");
       await audit("STORAGE_WRITE_POLICY_SET", null, { writes_enabled: writesEnabled, ai_memory_writes_enabled: aiMemoryWritesEnabled });
       return respond(200, { ok: true, writes_enabled: writesEnabled, ai_memory_writes_enabled: aiMemoryWritesEnabled }, headers);
