@@ -4,7 +4,7 @@ import { supabase, supabaseConfigured } from "./supabase";
 import VoiceAssistantControls from "./VoiceAssistantControls.jsx";
 
 const AGENTS = [
-  ["central-director", "IA centrale"],
+  ["central-director", "IA centrale BLOMP — Direction OWNER"],
   ["blomp-ia-liaison", "BLUMP IA LIAISON"],
   ["storage-manager", "IA Stockage"],
   ["file-manager", "IA Fichiers"],
@@ -259,7 +259,7 @@ export default function AssistantPanel() {
   </section>;
 
   return <section className="assistant-panel">
-    <div className="assistant-heading"><span><Sparkles size={18}/></span><div><h2>Discussions avec les agents</h2><p>Historique privé enregistré dans CENTRAL BLUMP et synchronisé entre appareils.</p></div><button className="text-button" onClick={() => supabase.auth.signOut()}>Quitter</button></div>
+    <div className="assistant-heading"><span><Sparkles size={18}/></span><div><h2>Discussion avec l’IA centrale BLOMP</h2><p>Historique privé enregistré dans CENTRAL BLUMP et synchronisé entre appareils.</p></div><button className="text-button" onClick={() => supabase.auth.signOut()}>Quitter</button></div>
     <label className="assistant-agent-label" htmlFor="blump-agent">Agent</label>
     <select id="blump-agent" value={agentSlug} onChange={event => setAgentSlug(event.target.value)} disabled={sending}>
       {AGENTS.map(([slug, label]) => <option value={slug} key={slug}>{label}</option>)}
