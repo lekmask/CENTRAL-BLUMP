@@ -1,13 +1,13 @@
 name: Deploy CENTRAL BLUMP to GitHub Pages
 
 on:
-  # Manual only: do not publish automatically after a push to main.
+  # PRs validate the build only; publication is manual and OWNER-controlled.
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: central-blump-pages
@@ -30,6 +30,10 @@ jobs:
           path: dist
 
   deploy:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
