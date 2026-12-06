@@ -1,8 +1,7 @@
 name: Deploy CENTRAL BLUMP to GitHub Pages
 
 on:
-  push:
-    branches: [main]
+  # Manual only: do not publish automatically after a push to main.
   workflow_dispatch:
 
 permissions:
