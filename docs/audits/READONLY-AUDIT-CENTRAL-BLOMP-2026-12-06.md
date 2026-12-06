@@ -79,3 +79,48 @@ PR #17 : [Require manual approval before GitHub Pages publication](https://githu
 7. Seulement après toutes les validations, proposer séparément toute activation ou publication.
 
 **État : audit de conception et de sécurité ; aucun changement de production appliqué.**
+
+
+## Compléments de vérification — PR empilées, stockage et CI
+
+### PR additionnelles découvertes
+
+Les demandes CENTRAL BLOMP ouvertes et en brouillon comprennent aussi :
+
+- [PR #5 — default-deny actions](https://github.com/lekmask/CENTRAL-BLUMP/pull/5) : politique locale qui refuse les actions inconnues et les opérations sensibles.
+- [PR #7 — live OWNER access status](https://github.com/lekmask/CENTRAL-BLUMP/pull/7) : remplace les compteurs fictifs par le statut d'accès réel ; CI encore à confirmer.
+- [PR #10 — harden queue approval and agent-state guards](https://github.com/lekmask/CENTRAL-BLUMP/pull/10) : exige approbation OWNER, agent actif et capability au moment de l'enqueue et du claim ; corrige les cas de lease nul/expiré et l'expiration des demandes pending.
+- [PR #11 — fail closed on Blomp storage audit and metadata writes](https://github.com/lekmask/CENTRAL-BLUMP/pull/11) : traite un blocage de grants sur les tables privées `owner_settings` et `audit_events` par trois RPC privées étroites réservées à `service_role`.
+- [PR #16 — persistent OWNER task orchestration](https://github.com/lekmask/CENTRAL-BLUMP/pull/16) : spécification documentaire de l'inbox de tâches, événements append-only, leases, dépendances, prédictions et contrôles OWNER.
+
+Toutes sont ouvertes et en brouillon au relevé ; aucune n'est fusionnée ou déployée.
+
+### Dépendance de gouvernance — PR #9 contre PR #10
+
+Les deux propositions ne sont pas strictement équivalentes :
+- PR #9 permet une exemption d'approbation OWNER pour une allowlist d'actions de lecture seule ;
+- PR #10 refuse toute exemption et impose une approbation OWNER pour chaque tâche.
+
+Ne pas fusionner ces contrats sans décision explicite et tests de cohérence entre SQL, worker et interface. Le choix le plus prudent est l'approbation systématique jusqu'à validation d'un modèle de délégation read-only, avec identité d'agent, permissions, audit et limites de capacité vérifiés.
+
+### Blocage réel du gestionnaire de stockage
+
+Le relevé des privilèges de production décrit dans PR #11 indique que `service_role` n'a pas de droit direct sur `blump_private.owner_settings`, `blump_private.audit_events` ni la séquence d'audit. Le gestionnaire déployé v1 qui accède directement à ces objets peut donc échouer sur l'inventaire de politique et les écritures d'audit. PR #11 propose des RPC étroites, mais le SQL reste un brouillon non appliqué.
+
+Le patch améliore l'ordre fail-closed, mais plusieurs appels Postgres séparés ne forment pas une transaction unique ; en cas d'échec intermédiaire, une réconciliation reste nécessaire. Le test S3/Blomp réel et le roundtrip restent absents.
+
+### CI documentaire et sauvegardes
+
+La CI du commit d'audit CASH ZONE est confirmée réussie : [run #47713283318](https://github.com/lekmask/Cash-zone/actions/runs/47713283318). Le run du commit documentaire CENTRAL BLOMP n'a pas été retrouvé via le filtre push utilisé ; cela ne prouve pas l'absence de CI.
+
+Les workflows de sauvegarde CASH ZONE existent, mais aucune exécution récente ni artefact de sauvegarde correspondant n'a été retrouvé dans les premières pages consultées. Aucune restauration n'a été lancée.
+
+### Dépendances consolidées
+
+1. Rejouer les migrations CENTRAL BLOMP sur base jetable.
+2. Choisir et unifier le contrat d'approbation PR #9/#10.
+3. Valider AAL2 sur tous les points d'entrée assistant (PR #12).
+4. Tester les RPC stockage privées PR #11 et les cas d'échec/réconciliation.
+5. Compléter la passerelle PR #14 avec nonce persistant, ACK signé et déduplication durable.
+6. Valider la gouvernance de publication PR #17.
+7. Tester PostgreSQL, Blomp S3 et restauration sur environnement isolé.
