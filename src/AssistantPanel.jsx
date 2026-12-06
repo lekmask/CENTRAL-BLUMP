@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import { LockKeyhole, MessageCircle, Send, Sparkles } from "lucide-react";
 import { supabase, supabaseConfigured } from "./supabase";
+import VoiceAssistantControls from "./VoiceAssistantControls.jsx";
 
 const AGENTS = [
-  ["central-director", "IA centrale"],
+  ["central-director", "IA centrale BLOMP — Direction OWNER"],
   ["blomp-ia-liaison", "BLUMP IA LIAISON"],
   ["storage-manager", "IA Stockage"],
   ["file-manager", "IA Fichiers"],
@@ -258,7 +259,7 @@ export default function AssistantPanel() {
   </section>;
 
   return <section className="assistant-panel">
-    <div className="assistant-heading"><span><Sparkles size={18}/></span><div><h2>Discussions avec les agents</h2><p>Historique privé enregistré dans CENTRAL BLUMP et synchronisé entre appareils.</p></div><button className="text-button" onClick={() => supabase.auth.signOut()}>Quitter</button></div>
+    <div className="assistant-heading"><span><Sparkles size={18}/></span><div><h2>Discussion avec l’IA centrale BLOMP</h2><p>Historique privé enregistré dans CENTRAL BLUMP et synchronisé entre appareils.</p></div><button className="text-button" onClick={() => supabase.auth.signOut()}>Quitter</button></div>
     <label className="assistant-agent-label" htmlFor="blump-agent">Agent</label>
     <select id="blump-agent" value={agentSlug} onChange={event => setAgentSlug(event.target.value)} disabled={sending}>
       {AGENTS.map(([slug, label]) => <option value={slug} key={slug}>{label}</option>)}
@@ -274,6 +275,11 @@ export default function AssistantPanel() {
       <textarea rows={2} maxLength={1600} value={input} onChange={event => setInput(event.target.value)} placeholder="Écris à cet agent…" disabled={sending || loading || !conversationId}/>
       <button className="primary" type="submit" disabled={sending || loading || !conversationId || !input.trim()}><Send size={16}/> Envoyer</button>
     </form>
+    <VoiceAssistantControls
+      disabled={sending || loading || !conversationId}
+      onTranscript={transcript => setInput(current => current ? current + " " + transcript : transcript)}
+      reply={[...messages].reverse().find(item => item.role === "assistant")?.content || ""}
+    />
     {notice && <p className="assistant-notice" role="status">{notice}</p>}
     <p className="assistant-security"><LockKeyhole size={13}/> Conversation privée · accès OWNER actif requis · actions sensibles soumises à validation</p>
   </section>;
