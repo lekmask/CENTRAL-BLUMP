@@ -124,3 +124,30 @@ Les workflows de sauvegarde CASH ZONE existent, mais aucune exécution récente 
 5. Compléter la passerelle PR #14 avec nonce persistant, ACK signé et déduplication durable.
 6. Valider la gouvernance de publication PR #17.
 7. Tester PostgreSQL, Blomp S3 et restauration sur environnement isolé.
+
+
+## Mise à jour du 7 décembre 2026 — Advisor, PR et Vercel
+
+### Supabase CENTRAL
+Le dernier relevé Advisor indique :
+- 5 fonctions SECURITY DEFINER exécutables par authenticated ;
+- 15 tables RLS sans policy explicite ;
+- 3 clés étrangères non indexées ;
+- 14 index signalés inutilisés.
+
+La vérification ACL des 15 tables RLS sans policy dans le schéma privé blump_private montre uniquement le propriétaire PostgreSQL pour la plupart ; service_role possède des droits sur owner_invites, storage_accounts et storage_routes. Aucun privilège direct anon/authenticated n'a été observé sur ces tables dans le relevé. Cela reste à compléter par des tests de voies d'accès RPC/Edge et par la vérification des grants de schéma.
+
+### PR CENTRAL BLOMP
+Les PR #5, #9, #10, #11, #12, #14, #16 et #17 sont toujours ouvertes et en brouillon. Aucune n'est fusionnée au relevé.
+- #9 cible la branche feat/central-blump-agent-runtime-core tandis que #10 cible main ; leur contrat d'approbation doit être harmonisé avant toute intégration.
+- #11 propose des RPC étroites pour corriger les grants du gestionnaire de stockage ; aucune migration n'a été appliquée.
+- #12 propose le contrôle AAL2 de l'assistant ; les tests statiques ne démontrent pas le comportement HTTP/DB réel.
+- #14 reste une proposition de passerelle signée ; nonce durable, accusé de réception signé, déduplication et réconciliation restent des critères de preuve.
+- #16 reste un brouillon d'orchestration OWNER ; aucun worker ne doit être considéré activé sur cette seule base.
+- #17 reste un brouillon de publication manuelle.
+
+### Vercel CENTRAL
+Le déploiement de production le plus récent consulté est en ERROR, code git_info_fail, sur le commit 1b350f3f677ffd6dcf03a2db65d29810579ff199. Les journaux de build disponibles n'ont fourni aucun événement exploitable. Aucun redéploiement, alias, rollback ou changement de production n'a été exécuté.
+
+### Garde-fou
+Aucun merge, migration, déploiement, activation de worker, écriture de stockage ou modification de secret n'a été réalisé. Les noms techniques historiques CENTRAL-BLUMP / central-blump / blump_private sont conservés ; aucune opération de renommage global.
