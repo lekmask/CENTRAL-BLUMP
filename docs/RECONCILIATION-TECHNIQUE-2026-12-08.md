@@ -123,3 +123,36 @@ P2 — revue OWNER puis décision de publication.
 ## 9. Preuves à conserver
 
 Conserver date UTC, branche/commit, versions de migrations, définition et grants des fonctions, résultats de tests, compte Blomp vérifié (sans secret), liens de PR et approbations OWNER. Ne jamais stocker de clé privée, jeton ou identifiant secret dans le dépôt.
+
+
+## 10. Comparaison exacte des migrations locales/distantes
+
+- 5 fichiers SQL locaux dans `supabase/migrations`.
+- 9 versions dans l'historique Supabase.
+- Aucune des cinq versions locales ne correspond exactement aux neuf préfixes distants.
+
+### Versions locales
+```
+20261205010000_central_blump_core.sql
+20261205020000_owner_memberships.sql
+20261205170000_blump_assistant_chat.sql
+20261205180000_blump_assistant_subagents.sql
+20261205200000_central_blomp_vault_storage.sql
+```
+
+### Versions distantes
+```
+20261205014547 central_blump_core_schema_v1
+20261205014559 central_blump_indexes_and_agent_assistants_v1
+20261205014702 central_blump_owner_memberships_v1
+20261205014824 central_blump_owner_identity_reservation
+20261205150230 secure_owner_invites_server_only
+20261205150326 add_atomic_owner_invite_claim
+20261205161535 blump_assistant_chat
+20261205162356 blump_assistant_subagents
+20261205170448 central_blomp_vault_storage
+```
+
+Les cinq noms locaux évoquent des correspondances sémantiques avec certaines migrations distantes, mais les timestamps et noms ne suffisent pas à prouver l'équivalence. Les quatre migrations distantes supplémentaires couvrent index/assistants, identité OWNER et sécurisation/claim d'invitation ; elles n'ont pas de fichier local distinct correspondant.
+
+**Blocage :** obtenir une source restaurable du schéma et des migrations appliquées, comparer le SQL exact, produire un mapping version/nom/hash et reconstruire l'historique local sans altérer la base. Ne pas lancer db push, reset ou apply_migration pour tenter de faire coïncider les nombres.
