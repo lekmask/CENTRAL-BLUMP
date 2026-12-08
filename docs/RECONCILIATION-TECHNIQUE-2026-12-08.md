@@ -156,3 +156,17 @@ Conserver date UTC, branche/commit, versions de migrations, définition et grant
 Les cinq noms locaux évoquent des correspondances sémantiques avec certaines migrations distantes, mais les timestamps et noms ne suffisent pas à prouver l'équivalence. Les quatre migrations distantes supplémentaires couvrent index/assistants, identité OWNER et sécurisation/claim d'invitation ; elles n'ont pas de fichier local distinct correspondant.
 
 **Blocage :** obtenir une source restaurable du schéma et des migrations appliquées, comparer le SQL exact, produire un mapping version/nom/hash et reconstruire l'historique local sans altérer la base. Ne pas lancer db push, reset ou apply_migration pour tenter de faire coïncider les nombres.
+
+
+## 11. Vérification des privilèges effectifs
+
+Sur les 15 tables de blump_private signalées RLS enabled / no policy, les privilèges SQL observés sont : 0 grant anon, 0 grant authenticated et 12 grants service_role cumulés. Aucun accès direct aux tables privées n'est accordé aux rôles clients observés. L'absence de politiques est donc cohérente avec une stratégie d'accès serveur uniquement ; ne pas créer de politiques RLS génériques.
+
+Les cinq fonctions SECURITY DEFINER signalées comme exécutables par authenticated ne sont pas exécutables par anon. Revue de leur logique :
+- append_blump_assistant_messages : auth.uid() non nul et is_blump_owner() obligatoire ; messages liés à la conversation OWNER ;
+- get_blump_agent_prompt : is_blump_owner() obligatoire ;
+- get_or_create_blump_assistant_conversation : auth.uid() et is_blump_owner() obligatoires ;
+- is_blump_owner : vérifie auth.uid() et une adhésion OWNER active dans blump_private.owner_memberships ;
+- request_blump_owner_access : authentification obligatoire et crée une demande/adhésion au statut invited, pas une adhésion OWNER active.
+
+Les cinq fonctions ont un search_path vide ou contrôlé. Les alertes Advisors ne démontrent donc pas à elles seules une exposition publique. Le point de contrôle restant est la validation complète des transitions d'adhésion, de l'invitation initiale OWNER et des tests négatifs avec un compte authentifié non-OWNER.
