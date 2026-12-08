@@ -1,0 +1,125 @@
+# CENTRAL BLUMP — registre de réconciliation technique
+Date de contrôle : 8 décembre 2026
+Branche de travail : audit/reconciliation-2026-12-08
+Dépôt canonique : lekmask/CENTRAL-BLUMP
+Projet Supabase : central-blump (mudinaanjnmzsnqeqfvo), eu-west-3
+
+> Nature du document : audit en lecture seule et plan de correction. Aucun changement de base, permission, intégration ou déploiement n'a été effectué.
+
+## 1. État observé
+
+| Domaine | État observé | Conséquence |
+|---|---|---|
+| Migrations Supabase | 9 versions distantes | Le backend existe réellement |
+| Edge Functions | 3 fonctions actives | Fonctions déployées, parcours E2E non démontré |
+| Agents | 9 enregistrements, tous planned | Aucun agent déclaré actif |
+| Permissions agents | 0 permission sur les 9 agents | Aucun privilège agent attribué |
+| Assistants | 7 enregistrements | État planned à contrôler |
+| Tâches | 0 | Pas de file de travail active |
+| Approbations OWNER | 0 | Workflow d'approbation non initialisé |
+| Adhésions OWNER | 0 | Aucun membre OWNER actif observé |
+| Comptes de stockage | 0 | Blomp non connecté/configuré |
+
+Le README de main est obsolète lorsqu'il affirme qu'aucun projet Supabase n'existe : un projet dédié, neuf migrations et trois Edge Functions sont présents.
+
+## 2. Sécurité
+
+Supabase Advisors signale :
+- 15 tables du schéma privé blump_private avec RLS activée et sans politique ;
+- 5 fonctions SECURITY DEFINER exécutables par authenticated.
+
+L'absence de politiques sur des tables privées peut être une protection volontaire si aucun accès direct client n'est attendu. Ne pas ajouter de politiques RLS génériques. Vérifier les grants effectifs, l'exposition du schéma, les appels serveur, l'authentification OWNER et les définitions de chaque fonction avant de décider.
+
+Fonctions signalées :
+- append_blump_assistant_messages
+- get_blump_agent_prompt
+- get_or_create_blump_assistant_conversation
+- is_blump_owner
+- request_blump_owner_access
+
+Préparer une revue de chaque définition SQL, grants, search_path, contrôle auth.uid et séparation des responsabilités. Aucune révocation ni modification n'a été appliquée.
+
+## 3. Agents et orchestration
+
+Les neuf agents :
+- central-director
+- blump-ia-liaison
+- central-blomp-progress-worker
+- global-progress-coordinator
+- backup-manager
+- file-manager
+- memory-manager
+- security-auditor
+- storage-manager
+
+Tous sont planned avec permissions []. Sept assistants sont associés. Aucun agent ne doit être activé par simple présence dans la base.
+
+Le moteur runtime de la PR #8 doit être rapproché du schéma réellement déployé. Les différences de schéma et de modèle de données doivent être traitées avant de créer des tâches ou des permissions.
+
+Le modèle cible doit comporter :
+- tâches persistantes avec états explicites ;
+- approbations OWNER distinctes des demandes ;
+- leases atomiques et expirables ;
+- heartbeat, retries bornés, idempotency keys ;
+- événements d'audit append-only ;
+- limites de concurrence et kill-switch ;
+- permissions minimales par agent et par action ;
+- exécution serveur seulement, jamais dans le navigateur.
+
+## 4. BLOMP et passerelle
+
+La table storage_accounts ne contient aucun compte. Aucun compte Blomp ne doit être considéré connecté.
+
+La PR #14 propose un protocole signé Ed25519 avec nonce, expiration, clé d'idempotence et liste blanche de messages. Il manque la persistance anti-rejeu, l'endpoint de passerelle déployé, l'accusé de réception signé, le dispatch réel et les tests d'intégration avec un compte Blomp.
+
+La passerelle doit rester désactivée jusqu'à ce que :
+1. la validation de signature et de timestamp soit testée ;
+2. les nonces soient persistés atomiquement et rejetés en cas de rejeu ;
+3. les messages soient idempotents ;
+4. les clés soient stockées côté serveur ;
+5. les contrats d'API et limites de données soient validés par les deux projets ;
+6. les tests croisés soient réussis dans un environnement isolé.
+
+Aucun partage direct de base, service_role, session ou identité CASH ZONE n'est autorisé.
+
+## 5. Pull requests ouvertes
+
+- PR #8 — moteur runtime protégé : https://github.com/lekmask/CENTRAL-BLUMP/pull/8
+- PR #14 — protocole passerelle signé : https://github.com/lekmask/CENTRAL-BLUMP/pull/14
+- PR #16 — orchestration persistante OWNER : https://github.com/lekmask/CENTRAL-BLUMP/pull/16
+
+Les trois PR sont en brouillon. Elles doivent être évaluées ensemble pour éviter des contrats incompatibles entre moteur, tâches et passerelle. Aucune fusion n'est autorisée par ce dossier.
+
+## 6. Architecture cible
+
+OWNER → Contremaître IA → agents spécialisés.
+CENTRAL BLUMP conserve sa base et ses identités.
+CASH ZONE conserve sa base et ses identités.
+BLOMP fournit le stockage multi-comptes, sans devenir une base métier.
+Les échanges passent par des API serveur signées, autorisées, idempotentes et journalisées.
+Mode lecture seule par défaut ; toute action sensible exige approbation OWNER explicite.
+
+## 7. Ordre de correction
+
+P0 — rapprocher les neuf migrations distantes et les sources du dépôt.
+P0 — vérifier les cinq fonctions SECURITY DEFINER et les grants.
+P0 — finaliser le modèle de tâches et d'approbations OWNER.
+P1 — mettre en cohérence les neuf agents et les sept assistants.
+P1 — tester le runtime dans un environnement isolé.
+P1 — finaliser la passerelle signée et l'anti-rejeu persistant.
+P2 — configurer un compte Blomp uniquement après validation OWNER et stockage sûr des identifiants.
+P2 — tests restauration, transfert, SHA-256, reprise, quotas et audit.
+P2 — revue OWNER puis décision de publication.
+
+## 8. Actions interdites sans approbation OWNER explicite
+
+- création d'adhésion OWNER, approbation, tâche ou permission ;
+- connexion d'un compte Blomp ou enregistrement de secrets ;
+- modification des tables privées, RLS ou fonctions SQL ;
+- activation des agents, assistants ou passerelles ;
+- fusion de PR, publication ou déploiement ;
+- partage de base, identités, rôles ou secrets avec CASH ZONE.
+
+## 9. Preuves à conserver
+
+Conserver date UTC, branche/commit, versions de migrations, définition et grants des fonctions, résultats de tests, compte Blomp vérifié (sans secret), liens de PR et approbations OWNER. Ne jamais stocker de clé privée, jeton ou identifiant secret dans le dépôt.
