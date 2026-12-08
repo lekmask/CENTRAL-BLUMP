@@ -170,3 +170,29 @@ Les cinq fonctions SECURITY DEFINER signalées comme exécutables par authentica
 - request_blump_owner_access : authentification obligatoire et crée une demande/adhésion au statut invited, pas une adhésion OWNER active.
 
 Les cinq fonctions ont un search_path vide ou contrôlé. Les alertes Advisors ne démontrent donc pas à elles seules une exposition publique. Le point de contrôle restant est la validation complète des transitions d'adhésion, de l'invitation initiale OWNER et des tests négatifs avec un compte authentifié non-OWNER.
+
+
+## 12. Réconciliation du modèle de tâches entre PR #8, PR #16 et la base réelle
+
+La base réelle possède déjà :
+- `blump_private.tasks` avec `task_type`, `payload`, `status`, `priority`, `requested_by`, `result`, `error`, `created_at`, `started_at`, `completed_at` ;
+- `blump_private.owner_approvals` avec `action`, `target`, `requested_by`, `status`, `approved_by`, `created_at`, `decided_at`, `expires_at` ;
+- `blump_private.audit_events` append-style ;
+- zéro tâche et zéro approbation dans les lignes observées.
+
+Écarts de conception :
+1. PR #8 utilise un contrat runtime normalisé autour de `action`, `idempotency_key` et `owner_approved_at`, alors que la table existante expose `task_type` et ne contient pas ces champs.
+2. PR #16 propose de nouvelles tables `blump_tasks`, `blump_task_events`, `blump_task_attempts`, `blump_task_dependencies` et `blump_task_locks`. Cela créerait un deuxième modèle de tâches à côté de `blump_private.tasks` et du journal `blump_private.audit_events`.
+3. États actuels observés/documentés : `queued`, `running`, `waiting_approval`, `succeeded`, `failed`, `cancelled`. PR #16 ajoute `waiting_owner`, `blocked`, `paused`. Le vocabulaire doit être unifié avant l'implémentation.
+4. `owner_approvals` n'a pas de clé étrangère vers `tasks`. L'approbation n'est donc pas encore attachée à un task/action/payload digest précis.
+5. Le runtime PR #8 ne fournit volontairement pas d'adaptateur durable ; aucun worker ne doit être lancé tant que les opérations atomiques et la validation d'approbation ne sont pas reliées à la base.
+
+Décision technique recommandée :
+- conserver `blump_private.tasks` comme table canonique ;
+- conserver `blump_private.owner_approvals` comme registre d'approbation, en y ajoutant une liaison non ambiguë vers tâche/action et empreinte de payload dans une migration additive ;
+- réutiliser `blump_private.audit_events` pour l'historique append-only, sauf preuve de capacité insuffisante ;
+- ajouter uniquement les champs et tables manquants nécessaires aux tentatives, leases, idempotency keys, resource locks et disponibilité ;
+- définir une seule machine à états, avec `waiting_owner` (ou `waiting_approval`, choix à figer) comme état unique ;
+- adapter PR #8 et PR #16 au même contrat et supprimer les schémas parallèles avant merge.
+
+Aucune migration ni table n'a été créée. Cette section est une décision de conception proposée pour éviter la duplication du runtime.
