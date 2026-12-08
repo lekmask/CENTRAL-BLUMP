@@ -196,3 +196,13 @@ Décision technique recommandée :
 - adapter PR #8 et PR #16 au même contrat et supprimer les schémas parallèles avant merge.
 
 Aucune migration ni table n'a été créée. Cette section est une décision de conception proposée pour éviter la duplication du runtime.
+
+
+## 13. Advisors performance/health (8 décembre)
+
+CENTRAL BLUMP :
+- 3 clés étrangères sans index couvrant : `owner_invites.claimed_user_id`, `storage_routes.storage_account_id`, `public.blump_assistant_messages.user_id` ;
+- 10 index signalés inutilisés, notamment sur file_objects, ai_memories, audit_events, backup_jobs, tasks et transfer_jobs ;
+- aucun finding Health Advisor à cette date.
+
+Les index inutilisés ne doivent pas être supprimés avant une période d'observation représentative ; l'absence d'usage peut simplement refléter le fait que les tables sont encore vides. Les index de clés étrangères manquants doivent être évalués en fonction des volumes et des chemins de jointure, puis proposés dans une migration additive testée.
