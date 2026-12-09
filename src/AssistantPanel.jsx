@@ -128,7 +128,7 @@ export default function AssistantPanel() {
     generation.current += 1;
     setMessages([]);
     setConversationId(null);
-    if (!session?.user?.id || ownerStatus !== "active" || !supabase) return undefined;
+    if (!session?.user?.id || ownerStatus !== "active" || mfaState !== "verified" || !supabase) return undefined;
 
     const loadMessages = async id => {
       const { data, error } = await supabase
@@ -182,7 +182,7 @@ export default function AssistantPanel() {
       alive = false;
       if (channel) supabase.removeChannel(channel);
     };
-  }, [session?.user?.id, ownerStatus, agentSlug]);
+  }, [session?.user?.id, session?.access_token, ownerStatus, mfaState, agentSlug]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
@@ -349,8 +349,8 @@ export default function AssistantPanel() {
     {notice && <p className="assistant-notice" role="status">{notice}</p>}
   </section>;
 
-  if (ownerStatus !== "active") return <section className="assistant-panel">
-    <div className="assistant-heading"><span><LockKeyhole size={18}/></span><div><h2>Vérification de l’accès OWNER</h2><p>{ownerStatus === "checking" ? "Vérification de ton autorisation…" : ownerStatus === "pending" ? "Ton compte est connecté, mais son rôle OWNER n’a pas encore été activé." : "L’autorisation OWNER n’a pas pu être vérifiée."}</p></div></div>
+  if (ownerStatus !== "active" || mfaState !== "verified") return <section className="assistant-panel">
+    <div className="assistant-heading"><span><LockKeyhole size={18}/></span><div><h2>Vérification de l’accès OWNER</h2><p>{ownerStatus === "checking" ? "Vérification de ton autorisation…" : ownerStatus === "pending" ? "Ton compte est connecté, mais son rôle OWNER n’a pas encore été activé." : ownerStatus === "active" ? "Une vérification MFA AAL2 est nécessaire pour accéder à l’assistant." : "L’autorisation OWNER n’a pas pu être vérifiée."}</p></div></div>
     <div className="owner-mfa">
       <h3>Vérification renforcée — application d’authentification</h3>
       {mfaState === "checking" && <p>Vérification du niveau de sécurité…</p>}
