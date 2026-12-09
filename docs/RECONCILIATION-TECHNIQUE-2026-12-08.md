@@ -339,3 +339,12 @@ Relecture directe du dépôt, de la pull request documentaire et de l'historique
 - Le SHA de tête de PR relu correspond au SHA précédemment inscrit dans le registre.
 
 Cette relecture confirme que le dossier reste une proposition documentaire en attente de revue OWNER. Aucun merge, déploiement, changement SQL, changement de permission, modification de solde, activation d'agent, démarrage de worker ou changement de secret n'a été exécuté. Les constats de sécurité et les écarts techniques déjà listés restent ouverts jusqu'à preuve de correction et tests dédiés.
+
+
+## 16. Recontrôle horodaté — 9 décembre 2026, 01:21 CET
+
+Relecture en direct de GitHub et Supabase : PR #18 `open`, `draft=true`, `merged=false`, base `main`, branche `audit/reconciliation-2026-12-08`, head `da0a46db56534c56450e458f24ff1021f5f005f3`. Historique Supabase : 9 migrations, liste des versions relue. Requête SQL de comptage : 9 agents, 7 assistants, 0 tâche dans les tables canoniques interrogées.
+
+La PR documentaire n'est pas fusionnée. L'état de présence des fonctions Edge ne vaut pas preuve de tests E2E. CB-01 reste ouvert : les 9 versions distantes sont identifiées, mais la reconstruction locale fidèle, le mapping complet version/nom/hash et les tests isolés ne sont pas clôturés.
+
+Aucune migration, écriture SQL, modification de permissions, tâche, identité, secret, fonction déployée ou déploiement n'a été exécuté pendant ce contrôle. Mise à jour documentaire seulement.
