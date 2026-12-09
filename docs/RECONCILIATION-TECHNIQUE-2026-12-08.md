@@ -129,7 +129,7 @@ Conserver date UTC, branche/commit, versions de migrations, définition et grant
 
 - 5 fichiers SQL locaux dans `supabase/migrations`.
 - 9 versions dans l'historique Supabase.
-- Aucune des cinq versions locales ne correspond exactement aux neuf préfixes distants.
+- Aucun timestamp/version local ne correspond exactement à un préfixe distant. En revanche, la comparaison SQL par MD5 confirme trois contenus strictement identiques aux migrations distantes correspondantes : assistant_chat, assistant_subagents et vault_storage. Les deux autres fichiers locaux (core et owner_memberships) ont un contenu différent.
 
 ### Versions locales
 ```
@@ -153,7 +153,7 @@ Conserver date UTC, branche/commit, versions de migrations, définition et grant
 20261205170448 central_blomp_vault_storage
 ```
 
-Les cinq noms locaux évoquent des correspondances sémantiques avec certaines migrations distantes, mais les timestamps et noms ne suffisent pas à prouver l'équivalence. Les quatre migrations distantes supplémentaires couvrent index/assistants, identité OWNER et sécurisation/claim d'invitation ; elles n'ont pas de fichier local distinct correspondant.
+Le fichier core local regroupe des éléments du schéma de base et des index/assistants distants, mais son contenu n'est pas identique aux deux migrations distantes prises séparément. Le fichier owner_memberships local diffère de la migration distante correspondante. Trois migrations distantes OWNER (réservation d'identité, sécurisation des invitations et claim atomique) n'ont pas de fichier local distinct correspondant.
 
 **Blocage :** obtenir une source restaurable du schéma et des migrations appliquées, comparer le SQL exact, produire un mapping version/nom/hash et reconstruire l'historique local sans altérer la base. Ne pas lancer db push, reset ou apply_migration pour tenter de faire coïncider les nombres.
 
@@ -206,3 +206,89 @@ CENTRAL BLUMP :
 - aucun finding Health Advisor à cette date.
 
 Les index inutilisés ne doivent pas être supprimés avant une période d'observation représentative ; l'absence d'usage peut simplement refléter le fait que les tables sont encore vides. Les index de clés étrangères manquants doivent être évalués en fonction des volumes et des chemins de jointure, puis proposés dans une migration additive testée.
+
+
+## 14. Actualisation vérifiée — 9 décembre 2026
+
+Contrôle en lecture seule effectué le 9 décembre 2026 sur Supabase CENTRAL BLUMP et le dépôt GitHub.
+
+### 14.1 Empreintes SQL
+
+Les fichiers locaux suivants ont été relus sur la branche `audit/reconciliation-2026-12-08`. Les empreintes MD5 locales ont été comparées aux empreintes MD5 calculées dans Supabase sur `array_to_string(statements, E'\\n')`.
+
+| Fichier local | MD5 local | Version distante | MD5 distant | Résultat |
+|---|---|---|---|---|
+| `20261205170000_blump_assistant_chat.sql` | `0ea5e33327349795ec171cc1bd9cc0fc` | `20261205161535` | `0ea5e33327349795ec171cc1bd9cc0fc` | Exact |
+| `20261205180000_blump_assistant_subagents.sql` | `42a58e8abcae33ee9e43f57164b278c9` | `20261205162356` | `42a58e8abcae33ee9e43f57164b278c9` | Exact |
+| `20261205200000_central_blomp_vault_storage.sql` | `4eae77847667af26cfec5a4f9d9d4191` | `20261205170448` | `4eae77847667af26cfec5a4f9d9d4191` | Exact |
+| `20261205010000_central_blump_core.sql` | `47836ba773e24c74a63834c515918fd1` | `20261205014547` | `b5d92da16994040d9bdc779f717d1f8f` | Différent |
+| `20261205020000_owner_memberships.sql` | `ab41500492575917d11623f948efc033` | `20261205014702` | `54b8e59587597d745e1a6def6cbb3a31` | Différent |
+
+Le fichier core local contient aussi plusieurs index et la création des assistants, ce qui montre un regroupement de contenu provenant de migrations distantes distinctes. Une comparaison sémantique complète reste nécessaire pour reconstruire une séquence locale fidèle. Ne pas déduire une équivalence du seul regroupement.
+
+### 14.2 Historique distant confirmé
+
+Les neuf migrations présentes dans Supabase sont :
+
+```
+20261205014547 central_blump_core_schema_v1
+20261205014559 central_blump_indexes_and_agent_assistants_v1
+20261205014702 central_blump_owner_memberships_v1
+20261205014824 central_blump_owner_identity_reservation
+20261205150230 secure_owner_invites_server_only
+20261205150326 add_atomic_owner_invite_claim
+20261205161535 blump_assistant_chat
+20261205162356 blump_assistant_subagents
+20261205170448 central_blomp_vault_storage
+```
+
+Trois fichiers locaux sont des copies SQL exactes. Deux divergent. Les migrations de réservation OWNER, de sécurisation des invitations et de claim atomique ne disposent pas de fichier local distinct. Le regroupement des deux premières migrations distantes dans le fichier core local doit être documenté sans réécrire l'historique de production.
+
+### 14.3 État Supabase observé
+
+| Élément | Valeur |
+|---|---:|
+| Migrations | 9 |
+| Edge Functions actives | 3 |
+| Agents | 9, tous planned |
+| Assistants | 7, aucun actif |
+| Permissions agents non vides | 0 |
+| Tâches | 0 |
+| Approbations OWNER | 0 |
+| Adhésions OWNER | 0 |
+| Invitations OWNER en attente | 1 |
+| Comptes de stockage | 0 |
+
+Edge Functions actives observées :
+- `claim-owner-invite` — version 3, JWT requis ;
+- `blomp-storage-manager` — version 1, JWT requis ;
+- `central-assistant` — version 3, JWT requis.
+
+Présence d'une fonction active ne signifie pas que son parcours fonctionnel a réussi en test de bout en bout.
+
+### 14.4 Pull requests — état observé
+
+Les PR #8, #14, #16 et #18 sont toujours ouvertes, en brouillon et non fusionnées au moment du contrôle. Elles ciblent `main`. Aucune n'a été fusionnée ni publiée par cette actualisation.
+
+### 14.5 Supabase Advisors — constats actuels
+
+- 5 avertissements de fonctions `SECURITY DEFINER` exécutables par `authenticated` ;
+- 15 tables privées avec RLS activée et sans policy ;
+- 3 clés étrangères sans index couvrant ;
+- 10 index signalés comme inutilisés ;
+- aucun finding Health signalé dans le dernier retour Advisors.
+
+Ne pas créer de policies RLS génériques, ne pas révoquer de privilèges et ne pas supprimer les index sur la seule base de ces alertes. Vérifier l'intention, les grants, les chemins d'appel et les usages avant toute migration additive.
+
+### 14.6 Décisions et actions restantes
+
+1. Reconstituer les neuf migrations locales en conservant les versions distantes comme historique de référence.
+2. Produire un mapping précis entre les deux fichiers locaux composites/divergents et les migrations distantes concernées.
+3. Ajouter les trois migrations OWNER manquantes sous forme de fichiers historiques restaurés, sans les réappliquer en production.
+4. Tester une reconstruction sur un environnement isolé avant toute proposition de migration.
+5. Finaliser l'unique contrat de tâches entre PR #8 et PR #16, en conservant `blump_private.tasks` comme table canonique sauf preuve contraire.
+6. Valider le parcours d'invitation OWNER et les tests négatifs non-OWNER avant toute activation.
+7. Réexaminer la passerelle PR #14, son anti-rejeu persistant et ses tests inter-projets.
+8. Soumettre les preuves et les diffs à OWNER avant toute fusion ou modification de production.
+
+Aucun changement Supabase, permission, donnée, identité, agent, secret ou déploiement n'a été effectué pendant ce contrôle. Cette actualisation modifie uniquement le dossier documentaire de la branche d'audit.
