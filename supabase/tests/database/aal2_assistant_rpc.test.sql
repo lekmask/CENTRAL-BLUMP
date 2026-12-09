@@ -80,7 +80,7 @@ set local role authenticated;
 -- No JWT identity must be rejected.
 select set_config('request.jwt.claims', '{}', true);
 select throws_ok(
-  $select * from public.get_blump_agent_prompt('central-director')$,
+  $$select * from public.get_blump_agent_prompt('central-director')$$,
   'P0001', 'Accès OWNER requis',
   'missing JWT identity cannot read the agent prompt'
 );
@@ -89,7 +89,7 @@ select throws_ok(
 select set_config('request.jwt.claims',
   '{"sub":"10000000-0000-4000-8000-000000000003","role":"authenticated","aal":"aal2"}', true);
 select throws_ok(
-  $select * from public.get_blump_agent_prompt('central-director')$,
+  $$select * from public.get_blump_agent_prompt('central-director')$$,
   'P0001', 'Accès OWNER requis',
   'suspended OWNER at AAL2 cannot read the agent prompt'
 );
@@ -99,12 +99,12 @@ select set_config('request.jwt.claims',
   '{"sub":"10000000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal1"}', true);
 
 select throws_ok(
-  $$select * from public.get_blump_agent_prompt('central-director')$$,
+  $$$select * from public.get_blump_agent_prompt('central-director')$$$,
   'P0001', 'Accès OWNER requis',
   'AAL1 OWNER cannot read the agent prompt'
 );
 select throws_ok(
-  $$select public.get_or_create_blump_assistant_conversation('central-director')$$,
+  $$$select public.get_or_create_blump_assistant_conversation('central-director')$$$,
   'P0001', 'Accès OWNER actif requis',
   'AAL1 OWNER cannot create or retrieve a conversation'
 );
@@ -124,7 +124,7 @@ select set_config('request.jwt.claims',
   '{"sub":"10000000-0000-4000-8000-000000000002","role":"authenticated","aal":"aal2"}', true);
 
 select throws_ok(
-  $$select * from public.get_blump_agent_prompt('central-director')$$,
+  $$$select * from public.get_blump_agent_prompt('central-director')$$$,
   'P0001', 'Accès OWNER requis',
   'AAL2 non-OWNER cannot read the agent prompt'
 );
@@ -134,19 +134,19 @@ select set_config('request.jwt.claims',
   '{"sub":"10000000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}', true);
 
 select lives_ok(
-  $$select * from public.get_blump_agent_prompt('central-director')$$,
+  $$$select * from public.get_blump_agent_prompt('central-director')$$$,
   'AAL2 active OWNER can read the agent prompt'
 );
 select lives_ok(
-  $$select public.get_or_create_blump_assistant_conversation('central-director')$$,
+  $$$select public.get_or_create_blump_assistant_conversation('central-director')$$$,
   'AAL2 active OWNER can get or create own conversation'
 );
 select lives_ok(
-  $$select * from public.get_blump_agent_prompt('central-director-assistant')$$,
+  $$$select * from public.get_blump_agent_prompt('central-director-assistant')$$$,
   'AAL2 active OWNER can read the assistant prompt'
 );
 select lives_ok(
-  $$select public.get_or_create_blump_assistant_conversation('central-director-assistant')$$,
+  $$$select public.get_or_create_blump_assistant_conversation('central-director-assistant')$$$,
   'AAL2 active OWNER can get or create an assistant conversation'
 );
 select lives_ok(
