@@ -445,3 +445,18 @@ Aucune modification de base, migration, donnée métier, permission, identité, 
 7. BLOMP : aucun compte configuré dans CENTRAL ; liaison et restauration non prouvées.
 
 Cette actualisation corrige le statut CI antérieur : les contrôles documentaires les plus récents ont maintenant terminé avec succès sur CENTRAL et CASH ; la publication GitHub Pages reste skipped. Aucune base, donnée métier, permission, identité, secret, configuration Auth, agent, worker, PR fusionnée ou déploiement n'a été modifié. Mise à jour documentaire seulement.
+
+
+## 18. Actualisation globale — 9 décembre 2026, 01:36 CET
+
+Recontrôle direct des sources connectées. Projet Supabase `central-blump` : `ACTIVE_HEALTHY`, PostgreSQL 17, région `eu-west-3`. Historique distant : 9 migrations (versions 20261205014547, 20261205014559, 20261205014702, 20261205014824, 20261205150230, 20261205150326, 20261205161535, 20261205162356, 20261205170448). 3 fonctions Edge répertoriées ACTIVE : `central-assistant`, `blomp-storage-manager`, `claim-owner-invite` ; cela ne prouve pas un worker permanent. Comptages SQL : 9 agents, 7 assistants, 0 tâche, 0 approbation OWNER, 0 compte de stockage.
+
+Supabase Advisor relu : 15 INFO `rls_enabled_no_policy` et 5 WARN `authenticated_security_definer_function_executable`. Health Advisor : aucun finding. Les fonctions SECURITY DEFINER et les tables privées doivent être revues individuellement ; aucune politique ni grant modifié.
+
+PR #18 : toujours OPEN, DRAFT, non fusionnée, 1 fichier modifié ; tête observée avant cette actualisation : `c557fdd84cc225ce68a650c7d089c3808f1dca2c`. Le SHA de tête peut évoluer après ce commit documentaire ; toujours relire la PR pour le SHA courant.
+
+Vercel : projet `central-blump` identifié. Déploiement production le plus récent consulté : `ERROR`, code `git_info_fail`, source commit `1b350f3f677ffd6dcf03a2db65d29810579ff199`. Un déploiement antérieur est `READY`. Aucun log exploitable ne permet d'établir la cause racine. Pas de rollback, relance ni publication.
+
+CB-01 reste OUVERT : les neuf versions distantes sont listées, mais la comparaison exacte aux migrations locales (noms, contenu et checksums) n'est pas achevée. BLOMP stockage reste bloqué faute de compte configuré. Le runtime autonome, la passerelle, RSI et la recette complète ne sont pas prouvés opérationnels.
+
+Aucune modification de données métier, migration, permissions, identité, secret, fonction, worker, déploiement, publication ou fusion effectuée. Cette actualisation porte uniquement sur le registre documentaire.
