@@ -7,8 +7,8 @@ const edge = await readFile(new URL("../../../supabase/functions/central-assista
 const claimInvite = await readFile(new URL("../../../supabase/functions/claim-owner-invite/index.ts", import.meta.url), "utf8");
 
 test("review SQL has three syntactically terminated function definitions", () => {
-  assert.equal((sql.match(/\\$function\\$;/g) || []).length, 3);
-  assert.match(sql, /COMMIT;\\s*$/i);
+  assert.equal((sql.match(/\$function\$;/g) || []).length, 3);
+  assert.match(sql, /COMMIT;\s*$/i);
 });
 
 test("all owner assistant RPCs independently require AAL2", () => {
