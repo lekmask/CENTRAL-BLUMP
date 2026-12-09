@@ -99,3 +99,22 @@ Cette feuille de route ne modifie aucun fichier applicatif, aucune dépendance, 
 - Cloudflare Agents runtime : https://developers.cloudflare.com/agents/runtime/
 - Cloudflare Workers limits and pricing : https://developers.cloudflare.com/workers/platform/limits/ et https://developers.cloudflare.com/workers/platform/pricing/
 - Vercel AI SDK 7.1.1 : https://vercel.com/blog/ai-sdk-7-1 et https://github.com/vercel/ai/releases
+
+## 9. Veille complémentaire — 9 décembre 2026
+
+### Cloudflare Agents SDK 0.35.1 (8 décembre)
+
+- La version 0.35.1 annonce le support de Pi 1.8 et OpenCode 2.4.
+- Garde-fou de migration : le premier démarrage d'un Durable Object sur Pi 1.8 migre le format de stockage de session ; le retour à Agents SDK 0.34 n'est ensuite plus possible pour ces objets. Cette montée doit donc être traitée comme une migration de données, avec sauvegarde, test de restauration et stratégie de non-retour validée.
+- Aucun package Agents SDK n'est déclaré dans les package.json CENTRAL BLUMP ou CASH ZONE inspectés. Statut : À SURVEILLER / sandbox uniquement ; ne pas installer ni activer dans le runtime existant.
+- Le changelog du 8 décembre indique aussi que les souscriptions Workers Paid/R2 peuvent être initiées depuis CLI/MCP avec confirmation explicite ; ce n'est pas une raison pour souscrire. Toute dépense reste soumise à accord OWNER.
+- Source officielle : https://developers.cloudflare.com/changelog/product/agents/
+
+### État d'adoption réel
+
+- React 19.3, Vite 8.4 et Supabase JS 2.120.0 sont des références de versions ; CENTRAL BLUMP ne les a pas encore adoptés dans son package.json.
+- CASH ZONE a un stack plus récent, mais cela ne remplace pas une vérification des versions réellement résolues dans son lockfile.
+- Vercel AI SDK 7.1.1 demeure une piste de prototype : aucun package AI SDK n'est déclaré dans les deux dépôts inspectés.
+- MCP 2026-07-28 est la spécification actuelle à évaluer ; aucun serveur MCP métier de CENTRAL BLOMP n'est démontré en production.
+
+Ne pas transformer cette veille en installation automatique : aucune dépendance, ressource Cloudflare, souscription, migration ou configuration n'a été modifiée.
