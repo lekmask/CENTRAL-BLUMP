@@ -556,3 +556,10 @@ Inventaire : 13 PR ouvertes CENTRAL BLOMP, toutes en brouillon au moment du cont
 - RSI reste donc un chantier d'interface à intégrer dans le même espace de pilotage économique/financier, sans créer une application séparée : KO/Coca-Cola, pétrole, cryptomonnaies, OKX, indicateurs RSI 7/14/21, historique et commandes en lecture seule au départ.
 
 Aucune migration, invitation OWNER, permission, adhésion, compte Blomp, route Cloudflare, configuration PostHog, liaison Git Vercel, fusion ou publication n'a été modifiée pendant ce contrôle.
+### 15.8 Vérification des alias Vercel — précision
+
+- Les alias canoniques cash-zone-krs93bangbang-8237.vercel.app et cash-zone-taupe.vercel.app sont attachés à l'ancien déploiement CASH ZONE READY dpl_AV81E6KM3PhSXz3pXzUHxp4rH24K.
+- Le dernier déploiement CASH ZONE ERROR porte l'alias cash-zone-git-main-krs93bangbang-8237.vercel.app ; cet alias est distinct des alias canoniques précédents.
+- L'alias canonique central-blump.vercel.app est attaché à l'ancien déploiement CENTRAL BLOMP READY dpl_DEuoJYTxyduTvtSt3dqF5N8yzqJ6.
+- Le dernier déploiement CENTRAL BLOMP ERROR porte l'alias central-blump-git-main-krs93bangbang-8237.vercel.app, distinct de l'alias canonique.
+- Cette distinction évite de conclure que les domaines canoniques sont nécessairement hors ligne parce que le dernier build Git a échoué. Les domaines canoniques sont encore associés à des déploiements READY ; la réponse HTTP de ces domaines n'a pas été confirmée par le navigateur de contrôle. Ne pas promouvoir ni réassigner les alias sans test et validation OWNER.
