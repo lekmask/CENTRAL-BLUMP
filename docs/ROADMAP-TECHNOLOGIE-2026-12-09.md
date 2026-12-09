@@ -20,9 +20,10 @@ Le dépôt CASH ZONE utilise déjà une base plus récente (React 19, Vite 8, pl
 
 ## 2. Cible proposée
 
-- Aligner le runtime CI et développement sur Node 22.12+.
+- **Priorité immédiate : sortir Node 20 de la CI CENTRAL BLOMP**, car Node 20 est EOL depuis mars 2026. Node 26.14.0 est Active LTS depuis le 30 novembre 2026 ; Node 24.23.0 et 22.23.5 restent LTS en maintenance. Tester Node 26 en CI, avec Node 24 en matrice de compatibilité avant de le fixer comme runtime unique. Les binaires Linux Node 26 peuvent nécessiter `libatomic`.
+- Aligner le runtime CI et développement sur Node 26 LTS après validation ; conserver Node 22.12+ comme minimum provisoire pour le dépôt CASH ZONE tant que sa matrice de tests n'est pas étendue.
 - Évaluer React 19 et React DOM 19.
-- Évaluer Vite 8 et une version compatible de `@vitejs/plugin-react`.
+- Évaluer Vite 8.4.2 (patch publié le 8 décembre) et une version compatible de `@vitejs/plugin-react` ; le dépôt CASH ZONE déclare `^8.4.0`, ce qui ne prouve pas que le lockfile résout déjà 8.4.2.
 - Évaluer une montée contrôlée de `@supabase/supabase-js` vers la ligne déjà utilisée par CASH ZONE.
 - Conserver les dépendances épinglées et le lockfile déterministe.
 - Ajouter des tests de rendu, navigation, authentification simulée, API et contrôle d'accès avant de changer les versions.
@@ -38,7 +39,7 @@ Technologies à évaluer, sans les ajouter d'office :
 - **OpenTelemetry JS** : traces et métriques sont stables ; les logs JS sont encore en développement et l'instrumentation navigateur est expérimentale. Commencer par les fonctions serveur, avec échantillonnage et suppression des données personnelles.
 - **MCP** : la spécification publiée la plus récente consultée est `2026-07-28`. Elle fait évoluer le cœur vers un protocole sans état et change le transport HTTP ; tester les clients/serveurs existants avant migration.
 - **Cloudflare Workers / Agents SDK** : agents sur Durable Objects ; WebSockets, State, Scheduler et MCPClientManager sont stables, tandis que Streams et Sessions sont expérimentaux. Le plan Workers Free est limité à 100 000 requêtes/jour et 10 ms CPU par invocation ; le plan Paid démarre à 5 USD/mois. Ne pas basculer une orchestration durable sur le plan gratuit sans vérifier la facturation Durable Objects.
-- **Vercel AI SDK 7.1** : publié le 3 décembre 2026 ; apporte approbations d'outils, contrôle des appels concurrents, reprise de flux, orchestration durable et liaison OpenTelemetry. À tester dans un prototype isolé : aucune dépendance AI SDK n'est déclarée dans les deux package.json inspectés. L'AI SDK ne règle pas à lui seul les erreurs de liaison Git/Vercel observées.
+- **Vercel AI SDK 7.1.1** : 7.1 publié le 3 décembre et patch 7.1.1 publié le 4 décembre 2026 ; apporte steering, contrôle des appels d'outils concurrents, reprise de flux, code mode et agents durables avec OpenTelemetry. À tester dans un prototype isolé : aucune dépendance AI SDK n'est déclarée dans les deux package.json inspectés. L'AI SDK ne règle pas à lui seul les erreurs de liaison Git/Vercel observées.
 - **pgvector** : uniquement si une recherche sémantique mesurée justifie son coût de maintenance.
 
 Éviter d'installer simultanément plusieurs orchestrateurs ou plusieurs bases de mémoire.
@@ -86,10 +87,11 @@ Cette feuille de route ne modifie aucun fichier applicatif, aucune dépendance, 
 ## 8. Sources officielles vérifiées le 9 décembre 2026
 
 - React 19.3 : https://react.dev/versions et https://react.dev/blog
-- Vite 8.4 : https://vite.dev/blog et https://vite.dev/releases
+- Vite 8.4.2 : https://github.com/vitejs/vite/releases et https://vite.dev/releases
+- Node.js 26.14.0 Active LTS, 24.23.0 et 22.23.5 Maintenance LTS : https://nodejs.org/en/about/previous-releases/ et https://github.com/nodejs/node/releases
 - Supabase JS 2.120.0 : https://github.com/supabase/supabase-js/releases
 - MCP 2026-07-28 : https://blog.modelcontextprotocol.io/posts/2026-07-28/
 - OpenTelemetry JS : https://opentelemetry.io/docs/languages/js/
 - Cloudflare Agents runtime : https://developers.cloudflare.com/agents/runtime/
 - Cloudflare Workers limits and pricing : https://developers.cloudflare.com/workers/platform/limits/ et https://developers.cloudflare.com/workers/platform/pricing/
-- Vercel AI SDK 7.1 : https://vercel.com/blog/ai-sdk-7-1
+- Vercel AI SDK 7.1.1 : https://vercel.com/blog/ai-sdk-7-1 et https://github.com/vercel/ai/releases
