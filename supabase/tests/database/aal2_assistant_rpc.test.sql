@@ -80,7 +80,7 @@ set local role authenticated;
 -- No JWT identity must be rejected.
 select set_config('request.jwt.claims', '{}', true);
 select throws_ok(
-  $select * from public.get_blump_agent_prompt('central-director')$,
+  $$select * from public.get_blump_agent_prompt('central-director')$$,
   'P0001', 'Accès OWNER requis',
   'missing JWT identity cannot read the agent prompt'
 );
@@ -89,7 +89,7 @@ select throws_ok(
 select set_config('request.jwt.claims',
   '{"sub":"10000000-0000-4000-8000-000000000003","role":"authenticated","aal":"aal2"}', true);
 select throws_ok(
-  $select * from public.get_blump_agent_prompt('central-director')$,
+  $$select * from public.get_blump_agent_prompt('central-director')$$,
   'P0001', 'Accès OWNER requis',
   'suspended OWNER at AAL2 cannot read the agent prompt'
 );
@@ -109,12 +109,12 @@ select throws_ok(
   'AAL1 OWNER cannot create or retrieve a conversation'
 );
 select throws_ok(
-  $select public.append_blump_assistant_messages(
+  $$select public.append_blump_assistant_messages(
     '20000000-0000-4000-8000-000000000001',
     '30000000-0000-4000-8000-000000000001',
     'test user message',
     'test assistant message'
-  )$,
+  )$$,
   'P0001', 'Accès OWNER actif requis',
   'AAL1 OWNER cannot append messages'
 );
@@ -150,12 +150,12 @@ select lives_ok(
   'AAL2 active OWNER can get or create an assistant conversation'
 );
 select lives_ok(
-  $select public.append_blump_assistant_messages(
+  $$select public.append_blump_assistant_messages(
     '20000000-0000-4000-8000-000000000001',
     '30000000-0000-4000-8000-000000000001',
     'test user message',
     'test assistant message'
-  )$,
+  )$$,
   'AAL2 active OWNER can append messages to own conversation'
 );
 select is(
@@ -165,12 +165,12 @@ select is(
   'first request creates exactly two messages'
 );
 select lives_ok(
-  $select public.append_blump_assistant_messages(
+  $$select public.append_blump_assistant_messages(
     '20000000-0000-4000-8000-000000000001',
     '30000000-0000-4000-8000-000000000001',
     'test user message',
     'test assistant message'
-  )$,
+  )$$,
   'replayed request is idempotent'
 );
 select is(
@@ -180,12 +180,12 @@ select is(
   'replayed request does not create duplicate messages'
 );
 select throws_ok(
-  $select public.append_blump_assistant_messages(
+  $$select public.append_blump_assistant_messages(
     '20000000-0000-4000-8000-000000000002',
     '30000000-0000-4000-8000-000000000002',
     'cross-user attempt',
     'must be denied'
-  )$,
+  )$$,
   'P0001', 'Conversation introuvable',
   'AAL2 OWNER cannot append to another user conversation'
 );
