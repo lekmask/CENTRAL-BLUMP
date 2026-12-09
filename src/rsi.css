@@ -6,7 +6,7 @@
 .rsi-controls{display:grid;gap:14px}
 .rsi-controls label{display:grid;gap:7px;color:#aab8ad;font-size:11px;font-weight:700}
 .rsi-controls select,.rsi-controls textarea{width:100%;border:1px solid #314236;border-radius:10px;padding:12px;background:#0a100c;color:#eff8ed;font:inherit;font-size:12px}
-.rsi-controls textarea{resize:vertical;min-height:110px;line-height:1.55}
+.rsi-controls textarea{resize:vertical;min-height:130px;line-height:1.55}
 .rsi-meta{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin:13px 0;color:#91a096;font-size:10px}
 .rsi-meta span{display:flex;align-items:center;gap:6px}
 .rsi-results{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:12px}
@@ -14,8 +14,13 @@
 .rsi-result span,.rsi-result small{display:block;color:#91a096;font-size:10px}
 .rsi-result strong{display:block;margin:10px 0 6px;color:#b5ef7e;font-size:26px;font-variant-numeric:tabular-nums}
 .rsi-result small{line-height:1.45}
+.rsi-alignment{display:grid;grid-template-columns:1fr auto;gap:7px 12px;margin-top:14px;padding:14px;border:1px solid #344833;border-radius:11px;background:#111b13}
+.rsi-alignment div span,.rsi-alignment p{color:#91a096;font-size:10px}
+.rsi-alignment div strong{display:block;margin-top:4px;color:#c5ee9a;font-size:13px}
+.rsi-alignment>b{align-self:center;color:#d9e8d2;font-size:11px;font-variant-numeric:tabular-nums}
+.rsi-alignment p{grid-column:1/-1;margin:0;line-height:1.5}
 .rsi-note{display:flex;align-items:flex-start;gap:9px;margin-top:15px;padding:12px;border:1px solid #3c4933;border-radius:10px;background:#141d12;color:#c9d6c3}
 .rsi-note svg{flex:0 0 auto;margin-top:2px;color:#b5ef7e}
 .rsi-note p{margin:0;font-size:10px;line-height:1.6}
 .rsi-error{margin:10px 0;padding:10px;border:1px solid #7d3b3b;border-radius:9px;background:#291313;color:#ffb4a9;font-size:11px}
-@media(max-width:600px){.rsi-panel{padding:15px;margin:16px 0}.rsi-results{grid-template-columns:1fr}.rsi-result strong{font-size:23px}}
+@media(max-width:600px){.rsi-panel{padding:15px;margin:16px 0}.rsi-results{grid-template-columns:1fr}.rsi-result strong{font-size:23px}.rsi-alignment{grid-template-columns:1fr}}
