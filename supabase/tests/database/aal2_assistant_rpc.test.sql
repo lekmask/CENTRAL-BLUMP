@@ -138,15 +138,15 @@ select lives_ok(
   'AAL2 active OWNER can read the agent prompt'
 );
 select lives_ok(
-  $select public.get_or_create_blump_assistant_conversation('central-director')$,
+  $$select public.get_or_create_blump_assistant_conversation('central-director')$$,
   'AAL2 active OWNER can get or create own conversation'
 );
 select lives_ok(
-  $select * from public.get_blump_agent_prompt('central-director-assistant')$,
+  $$select * from public.get_blump_agent_prompt('central-director-assistant')$$,
   'AAL2 active OWNER can read the assistant prompt'
 );
 select lives_ok(
-  $select public.get_or_create_blump_assistant_conversation('central-director-assistant')$,
+  $$select public.get_or_create_blump_assistant_conversation('central-director-assistant')$$,
   'AAL2 active OWNER can get or create an assistant conversation'
 );
 select lives_ok(
