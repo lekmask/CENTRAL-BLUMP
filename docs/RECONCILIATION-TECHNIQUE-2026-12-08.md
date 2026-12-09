@@ -473,7 +473,7 @@ Aucune modification de données métier, migration, permissions, identité, secr
 
 ### SEC-01 — fonctions, RLS et grants
 - Cinq fonctions `SECURITY DEFINER` du schéma public ; toutes exécutables par `authenticated`, aucune par `anon`, toutes avec `search_path = ''`.
-- Quatre fonctions contrôlent l'accès OWNER via `is_blump_owner()`. La cinquième, `request_blump_owner_access()`, exige une session authentifiée et ne crée qu'une adhésion au statut `invited` ; elle n'accorde pas l'accès OWNER actif.
+- Trois fonctions de service (`get_blump_agent_prompt`, `get_or_create_blump_assistant_conversation`, `append_blump_assistant_messages`) exigent `is_blump_owner()`. Le helper `is_blump_owner()` vérifie lui-même une adhésion OWNER active. La cinquième, `request_blump_owner_access()`, exige une session authentifiée et ne crée qu'une adhésion au statut `invited` ; elle n'accorde pas l'accès OWNER actif.
 - Les 15 tables `blump_private` ont RLS activée et aucune policy. Le contrôle des grants confirme aucun droit direct SELECT/INSERT pour `anon` ou `authenticated` sur ces tables. Les 15 constats Advisor `rls_enabled_no_policy` sont donc INFO dans cette configuration privée, pas une preuve d'exposition.
 - Aucun grant, policy ou fonction n'a été modifié. Les tests négatifs sous identités anon/authenticated et le test d'accès OWNER restent à exécuter dans un environnement isolé.
 
