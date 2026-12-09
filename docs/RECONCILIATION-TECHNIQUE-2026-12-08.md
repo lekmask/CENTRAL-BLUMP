@@ -348,3 +348,29 @@ Relecture en direct de GitHub et Supabase : PR #18 `open`, `draft=true`, `merged
 La PR documentaire n'est pas fusionnée. L'état de présence des fonctions Edge ne vaut pas preuve de tests E2E. CB-01 reste ouvert : les 9 versions distantes sont identifiées, mais la reconstruction locale fidèle, le mapping complet version/nom/hash et les tests isolés ne sont pas clôturés.
 
 Aucune migration, écriture SQL, modification de permissions, tâche, identité, secret, fonction déployée ou déploiement n'a été exécuté pendant ce contrôle. Mise à jour documentaire seulement.
+
+
+## 17. Commande globale — audit transversal du 9 décembre 2026, 01:25 CET
+
+Contrôles indépendants exécutés en parallèle, en lecture seule : statut projet Supabase, migrations, Edge Functions, Database Linter, tables privées/publiques, comptages SQL ciblés, inventaire GitHub des PR ouvertes et relecture de ce registre.
+
+### État d'infrastructure
+- Projet Supabase `central-blump` : `ACTIVE_HEALTHY`, région `eu-west-3`, PostgreSQL 17.12.0.002.
+- 9 migrations distantes, versions listées et identifiées.
+- 3 Edge Functions actives : `central-assistant` v3, `claim-owner-invite` v3, `blomp-storage-manager` v1 ; `verify_jwt=true` pour les trois. Déploiement présent ≠ preuve de tests E2E ou d'utilisation.
+- Comptages SQL : 9 agents, 7 liens assistant, 0 tâche dans `blump_private.tasks`, 0 approbation OWNER, 0 adhésion OWNER active, 0 compte de stockage.
+
+### Database Linter — contrôles complets
+- 5 fonctions SECURITY DEFINER exécutables par authenticated (warning) : `append_blump_assistant_messages`, `get_blump_agent_prompt`, `get_or_create_blump_assistant_conversation`, `is_blump_owner`, `request_blump_owner_access`.
+- 15 tables RLS sans policy dans le schéma privé (information) ; ne pas créer de policies génériques. Vérifier les chemins d'accès service-role/backend et l'absence d'exposition API.
+- 3 clés étrangères sans index couvrant ; 10 index signalés inutilisés. Ces constats sont des pistes d'analyse, pas des autorisations de modification/suppression.
+- Vérifications security, performance et health : statut `complete`.
+
+### GitHub
+- Inventaire de recherche : 11 PR ouvertes, toutes brouillons au moment du contrôle : #18, #17, #16, #14, #12, #11, #10, #9, #8, #7, #5.
+- PR #18 : ouverte, brouillon, non fusionnée, mergeable=true, branche `audit/reconciliation-2026-12-08`, head `f46b2ee21f440f58eaf5ca03ec6e626f2f29c63d`.
+
+### Blocages et dépendances
+CB-01 reste en cours. Les 9 migrations distantes sont identifiées, mais il manque encore le rapprochement complet avec les fichiers sources locaux, les hashes/contenus, la reconstruction isolée et les tests. Les contrats runtime/tâches (PR #8/#9/#10/#16), AAL2 (#12), stockage (#11), passerelle (#14) et publication manuelle (#17) forment des dépendances distinctes à examiner ; aucune ne doit être fusionnée automatiquement.
+
+Aucune modification de schéma, données métier, permissions, identités, secrets, Edge Function, worker, PR state, merge ou déploiement n'a été exécutée. Cette section est documentaire seulement.
