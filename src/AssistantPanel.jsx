@@ -120,7 +120,7 @@ export default function AssistantPanel() {
       }
     });
     return () => { alive = false; };
-  }, [session?.user?.id]);
+  }, [session?.user?.id, session?.access_token]);
 
   useEffect(() => {
     let alive = true;
@@ -212,7 +212,7 @@ export default function AssistantPanel() {
 
   async function verifyMfa(event) {
     event.preventDefault();
-    if (!supabase || !mfaFactorId || !/^\\d{6,8}$/.test(mfaCode) || authBusy) return;
+    if (!supabase || !mfaFactorId || !/^\d{6,8}$/.test(mfaCode) || authBusy) return;
     setAuthBusy(true);
     setNotice("");
     try {
@@ -369,8 +369,8 @@ export default function AssistantPanel() {
       {mfaState === "challenge" && <p>Saisis le code actuel de ton application d’authentification pour confirmer le niveau AAL2.</p>}
       {(mfaState === "enroll" || mfaState === "challenge") && <form className="assistant-login owner-mfa-form" onSubmit={verifyMfa}>
         <label htmlFor="owner-mfa-code">Code d’authentification</label>
-        <input id="owner-mfa-code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6,8}" maxLength={8} required value={mfaCode} onChange={event => setMfaCode(event.target.value.replace(/\\D/g, "").slice(0, 8))} placeholder="Code à 6 chiffres" />
-        <button className="primary" type="submit" disabled={authBusy || !/^\\d{6,8}$/.test(mfaCode)}>{authBusy ? "Vérification…" : "Vérifier le code MFA"}</button>
+        <input id="owner-mfa-code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6,8}" maxLength={8} required value={mfaCode} onChange={event => setMfaCode(event.target.value.replace(/\D/g, "").slice(0, 8))} placeholder="Code à 6 chiffres" />
+        <button className="primary" type="submit" disabled={authBusy || !/^\d{6,8}$/.test(mfaCode)}>{authBusy ? "Vérification…" : "Vérifier le code MFA"}</button>
       </form>}
       {mfaState === "verified" && <p className="owner-mfa-success">Protection MFA confirmée — niveau AAL2.</p>}
       {mfaState === "pending-factor" && <p className="assistant-notice error">Un facteur TOTP non vérifié existe déjà. Par sécurité, aucun second facteur n’est créé automatiquement. Il faut d’abord terminer ou retirer ce facteur inachevé dans les paramètres d’authentification.</p>}
