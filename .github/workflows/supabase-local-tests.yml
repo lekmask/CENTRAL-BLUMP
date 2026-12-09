@@ -2,7 +2,7 @@ name: Local Supabase AAL2 database tests
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, fix/central-assistant-aal2-rpc-guard-2026-12-05]
     paths:
       - "supabase/**"
       - "docs/20261205220000_require_aal2_blump_assistant_rpcs.sql"
