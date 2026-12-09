@@ -8,6 +8,44 @@ export function parseCloseSeries(raw) {
   return values;
 }
 
+export function parseHistoricalSeries(raw) {
+  const lines = String(raw ?? "").replace(/^\uFEFF/, "").split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+  if (lines.length === 0) return [];
+  const firstCells = lines[0].split(/[;,]/).map(cell => cell.trim().toLowerCase());
+  const hasHeader = firstCells.length === 2
+    && ["date", "datetime", "timestamp"].includes(firstCells[0])
+    && ["close", "closing_price", "price"].includes(firstCells[1]);
+  const dataLines = hasHeader ? lines.slice(1) : lines;
+  const points = dataLines.map((line, index) => {
+    const cells = line.split(/[;,]/).map(cell => cell.trim());
+    if (cells.length !== 2 || !cells[0] || !cells[1]) {
+      throw new TypeError(`Ligne ${index + (hasHeader ? 2 : 1)} invalide : format attendu date;clôture.`);
+    }
+    const timestamp = Date.parse(cells[0]);
+    const close = Number(cells[1]);
+    if (!Number.isFinite(timestamp) || !Number.isFinite(close) || close <= 0) {
+      throw new TypeError(`Ligne ${index + (hasHeader ? 2 : 1)} invalide : date ou cours incorrect.`);
+    }
+    return { date: new Date(timestamp).toISOString(), close };
+  });
+  for (let index = 1; index < points.length; index += 1) {
+    if (Date.parse(points[index].date) <= Date.parse(points[index - 1].date)) {
+      throw new TypeError("Les dates doivent être strictement croissantes, sans doublon.");
+    }
+  }
+  return points;
+}
+
+export function describeRsiAlignment(values) {
+  if (!Array.isArray(values) || values.length !== 3 || values.some(value => !Number.isFinite(value))) {
+    return { spread: null, label: "Historique insuffisant", detail: "Renseigne assez de clôtures pour calculer les trois horizons." };
+  }
+  const spread = Math.max(...values) - Math.min(...values);
+  if (spread <= 8) return { spread, label: "Convergence forte", detail: "Les trois horizons RSI sont proches ; cela décrit une cohérence du momentum, pas un signal d'achat ou de vente." };
+  if (spread <= 18) return { spread, label: "Dispersion modérée", detail: "Les horizons diffèrent ; examine la période et la qualité des données avant toute interprétation." };
+  return { spread, label: "Divergence marquée", detail: "Le momentum court et long terme s'écartent nettement ; ce constat n'anticipe pas le sens futur du marché." };
+}
+
 export function calculateWilderRsi(closes, period) {
   if (!Array.isArray(closes) || !Number.isInteger(period) || period < 2) return null;
   if (closes.length < period + 1) return null;
