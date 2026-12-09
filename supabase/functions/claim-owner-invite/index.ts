@@ -18,6 +18,19 @@ const cors = (origin: string | null) => ({
   "Vary": "Origin"
 });
 
+const hasAal2 = (jwt: string): boolean => {
+  try {
+    const payload = jwt.split(".")[1];
+    if (!payload) return false;
+    const decoded = payload.replace(/-/g, "+").replace(/_/g, "/")
+      .padEnd(Math.ceil(payload.length / 4) * 4, "=");
+    const claims = JSON.parse(atob(decoded));
+    return claims?.aal === "aal2";
+  } catch {
+    return false;
+  }
+};
+
 Deno.serve(async request => {
   const origin = request.headers.get("Origin");
   const headers = cors(origin);
@@ -27,7 +40,7 @@ Deno.serve(async request => {
   if (request.method === "OPTIONS") return new Response("ok", { headers });
   if (request.method !== "POST") return respond(405, { error: "Méthode non autorisée." });
 
-  const token = request.headers.get("Authorization")?.match(/^Bearer\s+(.+)$/i)?.[1];
+  const token = request.headers.get("Authorization")?.match(/^Bearer\\s+(.+)$/i)?.[1];
   if (!token) return respond(401, { error: "Connexion requise." });
   const url = Deno.env.get("SUPABASE_URL");
   const anonKey = Deno.env.get("SUPABASE_PUBLISHABLE_KEY") || Deno.env.get("SUPABASE_ANON_KEY");
@@ -40,6 +53,10 @@ Deno.serve(async request => {
   if (authError || !user || !user.email_confirmed_at) {
     return respond(401, { error: "Un compte e-mail confirmé est requis." });
   }
+  if (!hasAal2(token)) return respond(403, {
+    code: "OWNER_MFA_REQUIRED",
+    error: "Authentification AAL2 requise pour réclamer l’invitation OWNER."
+  });
 
   const adminClient = createClient(url, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
   const { data, error } = await adminClient.schema("blump_private").rpc("claim_owner_invite", { p_user_id: user.id });
