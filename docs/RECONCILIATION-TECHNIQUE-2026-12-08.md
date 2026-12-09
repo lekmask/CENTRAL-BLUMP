@@ -292,3 +292,36 @@ Ne pas créer de policies RLS génériques, ne pas révoquer de privilèges et n
 8. Soumettre les preuves et les diffs à OWNER avant toute fusion ou modification de production.
 
 Aucun changement Supabase, permission, donnée, identité, agent, secret ou déploiement n'a été effectué pendant ce contrôle. Cette actualisation modifie uniquement le dossier documentaire de la branche d'audit.
+
+
+## 15. Actualisation de suivi — 9 décembre 2026 (contrôle complémentaire)
+
+Contrôle complémentaire en lecture seule effectué le 9 décembre 2026. La PR #18 a été relue : elle reste ouverte, en brouillon, non fusionnée, cible `main`, branche `audit/reconciliation-2026-12-08`, head `119fc5f3b42cd40fba503aad5a90fb4c5d712597`.
+
+### 15.1 État des lignes métier confirmé
+
+Les comptages directs des tables privées confirment :
+- `blump_private.agents` : 9 lignes, toutes `planned` ;
+- `blump_private.agent_assistants` : 7 lignes, aucune active ;
+- permissions agents non vides : 0 ;
+- `blump_private.tasks` : 0 ligne ;
+- approbations OWNER : 0 ;
+- adhésions OWNER actives : 0 ;
+- invitations OWNER en attente : 1 ;
+- comptes de stockage : 0.
+
+Les trois Edge Functions déployées restent `claim-owner-invite` v3, `blomp-storage-manager` v1 et `central-assistant` v3, avec JWT requis. Leur présence ne prouve pas une exécution fonctionnelle complète.
+
+### 15.2 Dépendances des PR
+
+Les PR #5, #7, #8, #9, #10, #11, #12, #14, #16, #17 et #18 ont été retrouvées ouvertes et en brouillon lors de l'inventaire. Les PR #8, #9, #10, #12, #14, #16 et #18 touchent à des dépendances de sécurité, runtime, tâches, AAL2 ou passerelle. Elles doivent être examinées comme un ensemble cohérent, mais chaque PR conserve sa revue indépendante.
+
+### 15.3 Points non clôturés
+
+- CB-01 reste en cours : le registre de réconciliation est actualisé, mais la reconstruction fidèle des neuf migrations et les tests isolés ne sont pas terminés.
+- Le contrat canonique des tâches doit rester basé sur `blump_private.tasks` jusqu'à décision technique approuvée ; ne pas créer un deuxième système de tâches concurrent.
+- La passerelle PR #14 reste non validée tant que l'anti-rejeu persistant, les accusés de réception et les tests inter-projets ne sont pas démontrés.
+- Les contrôles de l'invitation initiale OWNER et les refus non-OWNER restent à tester.
+- Le README de `main` doit être corrigé dans une proposition documentaire distincte ; aucune modification de `main` n'a été effectuée.
+
+Aucun changement de production, donnée, identité, permission, secret, agent, fonction déployée ou configuration n'a été effectué pendant cette actualisation. Seul ce registre documentaire sur la branche d'audit est mis à jour.
