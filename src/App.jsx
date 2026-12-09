@@ -1,12 +1,13 @@
 import { useMemo, useState } from "react";
 import AssistantPanel from "./AssistantPanel.jsx";
 import BlompStoragePanel from "./BlompStoragePanel.jsx";
+import RsiPanel from "./RsiPanel.jsx";
 import { Activity, Archive, Bot, Cloud, Database, File, Folder, HardDrive, Home, LockKeyhole, MessageCircle, Plus, Search, Settings, ShieldCheck, Users, WifiOff } from "lucide-react";
 
 const nav = [
   ["Vue générale", Home], ["Fichiers", Folder], ["Comptes stockage", HardDrive],
   ["Agents IA", Bot], ["Discussion IA", MessageCircle], ["Mémoire IA", Database], ["Partages", Users],
-  ["Archives", Archive], ["Sécurité", ShieldCheck], ["Activité", Activity], ["Paramètres", Settings]
+  ["RSI Marchés", Activity], ["Archives", Archive], ["Sécurité", ShieldCheck], ["Activité", Activity], ["Paramètres", Settings]
 ];
 const seed = [
   ["00_OWNER", "Documents et paramètres du propriétaire"],
@@ -48,7 +49,7 @@ export default function App() {
       <header className="top"><div className="mobile-brand"><Cloud size={19}/> CENTRAL BLUMP</div><div className="breadcrumb">Espace OWNER <span>/</span> {active}</div><span className="demo-pill"><i/> MODE DÉMO</span></header>
       <section className="hero"><div><p className="eyebrow">ÉCOSYSTÈME INDÉPENDANT</p><h1>{active}</h1><p className="sub">Stockage, mémoire et coordination dans un espace unique.</p></div><div className="hero-art"><Cloud size={34}/></div></section>
       <div className="notice"><WifiOff size={17}/><span>{message}</span></div>
-      {active === "Discussion IA" ? <AssistantPanel /> : active === "Comptes stockage" ? <BlompStoragePanel /> : <>
+      {active === "Discussion IA" ? <AssistantPanel /> : active === "Comptes stockage" ? <BlompStoragePanel /> : active === "RSI Marchés" ? <RsiPanel /> : <>
         <section className="stats">
           <article><span>Comptes connectés</span><b>0</b><small>À configurer</small></article>
           <article><span>Stockage vérifié</span><b>—</b><small>Aucune mesure fournisseur</small></article>
