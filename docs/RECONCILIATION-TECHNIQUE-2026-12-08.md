@@ -407,3 +407,41 @@ Aucune modification de schéma, données métier, permissions, identités, secre
 - Prochaine action : réconcilier les neuf migrations depuis les sources versionnées, puis auditer individuellement les cinq fonctions SECURITY DEFINER et définir le bootstrap OWNER sans créer d'adhésion ni de secret.
 
 Aucune modification de base, migration, donnée métier, permission, identité, secret, fonction déployée, worker, domaine, PR fusionnée ou déploiement n'a été effectuée pendant cette passe. Document de suivi uniquement.
+
+
+## 18. Actualisation du 9 décembre 2026 — recontrôle 01:35 CET
+
+### Sources revérifiées
+- Supabase project `central-blump` : `ACTIVE_HEALTHY`, PostgreSQL 17.12.0.002, eu-west-3.
+- Supabase project `cash-zone` : `ACTIVE_HEALTHY`, PostgreSQL 17.12.0.002, eu-west-3.
+- Migrations relues : CENTRAL 9 (liste version/nom relue) ; CASH 62 (liste version/nom relue). Le rapprochement des contenus SQL locaux/checksums n'est toujours pas achevé.
+- PR #18 : open, draft, non merged, head `a5c02925da516a43667105bcb572f8075f5cbe13`; PR #385 : open, draft, non merged, head `5c079387bc10bae496e62e607106f87fbe8a2365`.
+
+### CI réellement observée sur les têtes documentaires
+- CENTRAL run #80 : terminé, succès ; étapes unit tests, Deno setup, type-check Edge Functions et build web toutes réussies.
+- CASH : Secret scan #543 succès ; Quality checks #5024 succès ; workflow Pages #1614 : build, smoke UX/wallet, contrôles Offerwall, préparation et upload artefact réussis ; étape Publish to GitHub Pages explicitement `skipped`. Aucun site Pages publié par ce run.
+
+### Supabase Advisors — nouveaux constats
+- CENTRAL sécurité : 15 INFO `rls_enabled_no_policy`, 5 WARN `authenticated_security_definer_function_executable`.
+- CENTRAL performance : 3 INFO `unindexed_foreign_keys`, 10 INFO `unused_index`.
+- CASH sécurité : 27 INFO `rls_enabled_no_policy`, 35 WARN `authenticated_security_definer_function_executable`, 1 WARN `auth_leaked_password_protection`.
+- CASH performance : 13 INFO `unindexed_foreign_keys`, 50 INFO `no_primary_key`, 20 INFO `unused_index`, 17 WARN `multiple_permissive_policies`.
+- Health Advisors : aucun constat retourné sur les deux projets.
+
+### État SQL et Edge Functions confirmé
+- CENTRAL : 9 agents, 7 assistants, 0 tâche, 0 approbation OWNER, 0 adhésion OWNER, 0 compte de stockage ; 3 Edge Functions ACTIVE.
+- CASH : 57 agents (4 ACTIVE/enabled, 50 CONFIGURED/enabled, 1 PLANNED/disabled, 2 PLANNED/enabled), 1 tâche REQUESTED ; 16 Edge Functions ACTIVE. La présence d'un worker Edge ACTIVE ne prouve pas une exécution continue ni un scheduler fonctionnel.
+
+### Vercel — statut toujours bloqué
+- Les deux déploiements production consultés restent ERROR, code `git_info_fail` : CENTRAL commit `1b350f3f677ffd6dcf03a2db65d29810579ff199`, CASH commit `57b621b470c776ba66cacc00302eefe2ea4d4242`. Les événements disponibles ne donnent pas la cause profonde. Aucun retry, rollback ou nouveau déploiement.
+
+### Priorités corrigées
+1. CASH sécurité P0 : analyser les 35 fonctions SECURITY DEFINER, les 17 cas de politiques permissives multiples et activer la protection contre mots de passe compromis après validation OWNER.
+2. CENTRAL sécurité P0 : analyser les 5 fonctions SECURITY DEFINER ; confirmer que les 15 tables privées sont volontairement sans politique.
+3. Migrations CB-01/CZ-01 : établir la correspondance fichier/version/SQL/checksum ; aucune migration à pousser.
+4. Runtime CASH : expliquer les 2 PLANNED/enabled=true ; examiner la tâche REQUESTED, le kill-switch et le worker avant toute exécution.
+5. Runtime CENTRAL : initialiser le workflow OWNER et le modèle de tâches après validation du schéma, sans créer d'adhésion ni de privilège implicitement.
+6. Vercel : diagnostiquer git_info_fail avant toute action de déploiement.
+7. BLOMP : aucun compte configuré dans CENTRAL ; liaison et restauration non prouvées.
+
+Cette actualisation corrige le statut CI antérieur : les contrôles documentaires les plus récents ont maintenant terminé avec succès sur CENTRAL et CASH ; la publication GitHub Pages reste skipped. Aucune base, donnée métier, permission, identité, secret, configuration Auth, agent, worker, PR fusionnée ou déploiement n'a été modifié. Mise à jour documentaire seulement.
