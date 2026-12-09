@@ -20,12 +20,13 @@ Le dépôt CASH ZONE utilise déjà une base plus récente (React 19, Vite 8, pl
 
 ## 2. Cible proposée
 
-- **Priorité immédiate : sortir Node 20 de la CI CENTRAL BLOMP**, car Node 20 est EOL depuis mars 2026. Node 26.14.0 est Active LTS depuis le 30 novembre 2026 ; Node 24.23.0 et 22.23.5 restent LTS en maintenance. Tester Node 26 en CI, avec Node 24 en matrice de compatibilité avant de le fixer comme runtime unique. Les binaires Linux Node 26 peuvent nécessiter `libatomic`.
-- Aligner le runtime CI et développement sur Node 26 LTS après validation ; conserver Node 22.12+ comme minimum provisoire pour le dépôt CASH ZONE tant que sa matrice de tests n'est pas étendue.
+- **Priorité immédiate : sortir Node 20 de la CI CENTRAL BLOMP**, car Node 20 est EOL depuis mars 2026. Node 26.14.0 est Active LTS depuis le 28 octobre 2026 ; Node 24.23.0 et 22.23.5 sont en Maintenance LTS. Node 20 est EOL depuis le 24 mars 2026. La PR #20 valide déjà Node 24 et 26 ; CASH ZONE valide Node 22, 24 et 26. Les binaires Linux Node 26 peuvent nécessiter `libatomic`.
+- Après fusion et validation de la PR #20, fixer Node 26 comme runtime de référence CENTRAL BLOMP ; garder Node 24 dans la matrice de compatibilité. CASH ZONE conserve sa matrice 22/24/26.
 - Évaluer React 19 et React DOM 19.
 - Évaluer Vite 8.4.2 (patch publié le 8 décembre) et une version compatible de `@vitejs/plugin-react` ; le dépôt CASH ZONE déclare `^8.4.0`, ce qui ne prouve pas que le lockfile résout déjà 8.4.2.
 - Évaluer une montée contrôlée de `@supabase/supabase-js` vers la ligne déjà utilisée par CASH ZONE.
 - Conserver les dépendances épinglées et le lockfile déterministe.
+- **Supabase CLI v3.5.0** : préparer une migration contrôlée des workflows avant toute montée de version. Depuis v3, les commandes DB ciblent la stack locale par défaut ; utiliser explicitement `--remote` pour une base hébergée et `--yes` pour les changements non interactifs. Vérifier les changements de configuration et les scripts avant activation. La CLI v3.5.0 retire le support local de PostgreSQL 14 ; ne pas changer le moteur ni les volumes existants sans plan de migration et sauvegarde testée. Les projets existants en `config.toml` peuvent le conserver ; `config.jsonc` est le format créé par `supabase init` depuis CLI v3.4.0.
 - Ajouter des tests de rendu, navigation, authentification simulée, API et contrôle d'accès avant de changer les versions.
 
 Ne pas mettre à jour React, Vite et Supabase en un seul changement. Faire une PR par famille de dépendances, comparer les bundles et exécuter tous les tests entre chaque étape.
@@ -60,15 +61,16 @@ Dépendances à valider avant développement : fournisseurs de données autoris�
 ## 5. Ordre d'exécution proposé
 
 1. Établir le build et les tests actuels comme référence.
-2. Ajouter Node 22 à la CI sans modifier les dépendances.
+2. Valider la matrice Node 24/26 déjà préparée dans la PR #20, sans modifier les dépendances.
 3. Mettre à niveau Vite et son plugin dans une PR isolée.
 4. Mettre à niveau React dans une PR isolée.
 5. Mettre à niveau Supabase JS, puis tester auth et les fonctions Edge.
-6. Ajouter OpenTelemetry après définition des événements et règles de confidentialité.
-7. Étudier MCP avec un test de compatibilité isolé.
-8. Définir les contrats de données RSI et les sources de marché.
-9. Ajouter les tableaux de bord et alertes RSI en lecture seule.
-10. Vérifier la restauration, les contrôles d'accès, les coûts et les performances avant toute activation.
+6. Auditer et adapter les workflows Supabase CLI v3 avant tout usage de commandes distantes ; valider sur une branche et un environnement de test.
+7. Ajouter OpenTelemetry après définition des événements et règles de confidentialité.
+8. Étudier MCP avec un test de compatibilité isolé.
+9. Définir les contrats de données RSI et les sources de marché.
+10. Ajouter les tableaux de bord et alertes RSI en lecture seule.
+11. Vérifier la restauration, les contrôles d'accès, les coûts et les performances avant toute activation.
 
 ## 6. Portes de validation
 
@@ -88,7 +90,9 @@ Cette feuille de route ne modifie aucun fichier applicatif, aucune dépendance, 
 
 - React 19.3 : https://react.dev/versions et https://react.dev/blog
 - Vite 8.4.2 : https://github.com/vitejs/vite/releases et https://vite.dev/releases
-- Node.js 26.14.0 Active LTS, 24.23.0 et 22.23.5 Maintenance LTS : https://nodejs.org/en/about/previous-releases/ et https://github.com/nodejs/node/releases
+- Node.js 26.14.0 Active LTS, Node.js 24 et 22 Maintenance LTS, Node.js 20 EOL le 24 mars 2026 : https://nodejs.org/en/about/previous-releases/ et https://nodejs.org/en/about/eol
+- Supabase CLI v3 breaking changes (4 novembre) et migration : https://supabase.com/changelog/supabase-cli-v3 et https://supabase.com/docs/guides/local-development/cli/migrating-to-v3
+- Supabase CLI v3.5.0 : https://github.com/supabase/cli/releases
 - Supabase JS 2.120.0 : https://github.com/supabase/supabase-js/releases
 - MCP 2026-07-28 : https://blog.modelcontextprotocol.io/posts/2026-07-28/
 - OpenTelemetry JS : https://opentelemetry.io/docs/languages/js/
