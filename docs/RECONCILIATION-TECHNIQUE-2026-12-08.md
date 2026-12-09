@@ -497,3 +497,62 @@ Aucune modification de données métier, migration, permissions, identité, secr
 Le README `main` affirme encore qu'aucune connexion Supabase n'existe, tandis que le projet dédié Supabase est ACTIVE_HEALTHY et contient 9 migrations et 3 Edge Functions. `database/schema.sql` est marqué deprecated et pointe vers la migration canonique. Ne pas modifier le README avant revue OWNER et clarification de l'état réel du backend.
 
 Aucune migration, donnée métier, permission, identité, secret, tâche, adhésion OWNER, compte de stockage, agent, worker, déploiement, domaine, alias ou fusion n'a été modifié pendant cet audit.
+
+## 15. Actualisation de contrôle — 9 décembre 2026, 02:50 UTC
+
+Contrôle complémentaire en lecture seule sur le dépôt, Supabase, Vercel, Cloudflare et PostHog.
+
+### 15.1 Supabase — état relu en direct
+
+- Projet central-blump : ACTIVE_HEALTHY, PostgreSQL 17.12, région eu-west-3.
+- Historique distant : 9 migrations.
+- Edge Functions actives : claim-owner-invite v3, blomp-storage-manager v1 et central-assistant v3 ; verify_jwt=true sur les trois.
+- Agents : 9, tous planned ; assistants : 7 ; permissions d'agents non vides : 0.
+- Tâches : 0 ; approbations OWNER : 0 ; adhésions OWNER : 0 ; invitations en attente : 1.
+- Comptes de stockage Blomp : 0 ; routes de stockage : 0.
+- La présence des fonctions Edge ne démontre pas la réussite d'un parcours fonctionnel ni une connexion Blomp. Aucun roundtrip de stockage n'a été exécuté.
+
+### 15.2 Sécurité et performance — Advisors revérifiés
+
+- Sécurité : 5 fonctions SECURITY DEFINER exécutables par authenticated ; 15 tables du schéma privé blump_private avec RLS activée sans policy.
+- Les 15 tables privées vérifiées n'accordent aucun SELECT à anon ou authenticated ; les accès service_role cumulés sont limités aux appels serveur observés. Ne pas ajouter de policies génériques.
+- Performance : 3 clés étrangères sans index couvrant ; 10 index signalés inutilisés. Les tables étant peu ou pas utilisées, ne pas supprimer ces index sur la seule base de l'advisor.
+- Health Advisor : aucun finding.
+- Les 5 fonctions SECURITY DEFINER doivent rester soumises à une revue de leurs corps, grants, search_path, tests non-OWNER et contrôles AAL2 avant toute évolution.
+
+### 15.3 GitHub et CI
+
+Inventaire : 13 PR ouvertes CENTRAL BLOMP, toutes en brouillon au moment du contrôle. Les dépendances de runtime, de queue, d'approbation, de stockage et de passerelle doivent être évaluées ensemble ; aucune fusion en lot.
+
+- PR #19 feuille de route technologique : dernière modification au head 919e66c07d53416e103b6bd5024f85e6ada31cf2 ; CI run 48215831465 SUCCESS.
+- PR #20 matrice Node.js 24/26 : head c0ac4ff38004020890d4d5aebd402d977f23ace4 ; CI run 48215287092 SUCCESS.
+- Les succès CI valident les contrôles de dépôt sur les commits concernés, pas les connexions réelles, les agents, le stockage, la production ou les parcours OWNER.
+
+### 15.4 Vercel — blocage confirmé
+
+- L'équipe Vercel n'expose aucun projet relié à Git et aucune connexion d'origine dans le contexte consulté.
+- CASH ZONE : dernier déploiement production observé ERROR, commit 57b621b470c776ba66cacc00302eefe2ea4d4242 ; un ancien déploiement READY dpl_AV81E6KM3PhSXz3pXzUHxp4rH24K reste présent parmi les candidats de rollback.
+- CENTRAL BLOMP : dernier déploiement production observé ERROR, commit 1b350f3f677ffd6dcf03a2db65d29810579ff199 ; ancien déploiement READY dpl_DEuoJYTxyduTvtSt3dqF5N8yzqJ6 présent comme candidat de rollback.
+- Les erreurs git_info_fail empêchent de considérer les derniers déploiements comme réussis. Ne pas reconnecter Git, promouvoir ou déployer sans validation OWNER et diagnostic des paramètres de projet.
+
+### 15.5 Cloudflare — Workers présents mais non raccordés
+
+- Deux scripts listés : cash-zone et spring-forest-a369.
+- Les paramètres des deux scripts montrent bindings=[], aucun cron schedule, logpush=false.
+- Liste des domaines Workers : vide ; liste des zones accessible au compte : vide ; aucune route Worker retournée.
+- Le script cash-zone a des versions/déploiements enregistrés, mais aucune liaison à un domaine ou à un binding n'est démontrée. Ne pas conclure qu'il reçoit du trafic.
+- Aucun changement de Worker, route, domaine, secret ou stockage n'a été effectué.
+
+### 15.6 PostHog
+
+- Le résumé de santé du projet PostHog actif renvoie 1 finding actif non snoozé : warning authorized_urls ; aucun autre type de finding dans ce résumé.
+- Ne pas ajouter de domaines autorisés sans confirmation explicite de propriété et du domaine cible.
+- Le projet PostHog connecté n'est pas encore associé de façon prouvée à CENTRAL BLOMP ou CASH ZONE ; ne pas mélanger les événements des deux applications.
+
+### 15.7 RSI — périmètre et dépôt
+
+- L'inventaire GitHub du compte relié expose deux dépôts seulement : lekmask/Cash-zone et lekmask/CENTRAL-BLUMP. Aucun dépôt RSI autonome n'est présent dans cet inventaire.
+- La recherche du code RSI dans CENTRAL-BLUMP n'a retourné aucun fichier ; les occurrences dans CASH ZONE sont des références documentaires ou des correspondances textuelles non suffisantes pour prouver un module RSI livré.
+- RSI reste donc un chantier d'interface à intégrer dans le même espace de pilotage économique/financier, sans créer une application séparée : KO/Coca-Cola, pétrole, cryptomonnaies, OKX, indicateurs RSI 7/14/21, historique et commandes en lecture seule au départ.
+
+Aucune migration, invitation OWNER, permission, adhésion, compte Blomp, route Cloudflare, configuration PostHog, liaison Git Vercel, fusion ou publication n'a été modifiée pendant ce contrôle.
