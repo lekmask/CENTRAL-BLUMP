@@ -4,6 +4,7 @@ import { readFile } from "node:fs/promises";
 
 const sql = await readFile(new URL("../../../docs/20261205220000_require_aal2_blump_assistant_rpcs.sql", import.meta.url), "utf8");
 const edge = await readFile(new URL("../../../supabase/functions/central-assistant/index.ts", import.meta.url), "utf8");
+const claimInvite = await readFile(new URL("../../../supabase/functions/claim-owner-invite/index.ts", import.meta.url), "utf8");
 
 test("all owner assistant RPCs independently require AAL2", () => {
   for (const fn of ["append_blump_assistant_messages", "get_blump_agent_prompt", "get_or_create_blump_assistant_conversation"]) {
@@ -11,12 +12,20 @@ test("all owner assistant RPCs independently require AAL2", () => {
     assert.notEqual(start, -1, fn + " definition exists");
     const next = sql.indexOf("CREATE OR REPLACE FUNCTION public.", start + 1);
     const section = sql.slice(start, next === -1 ? sql.length : next);
-    assert.match(section, /coalesce\(auth\.jwt\(\) ->> 'aal', ''\) <> 'aal2'/, fn);
+    assert.match(section, /coalesce\\(auth\\.jwt\\(\\) ->> 'aal', ''\\) <> 'aal2'/, fn);
   }
 });
 
 test("central assistant Edge Function rejects non-AAL2 sessions", () => {
-  assert.match(edge, /claims\?\.aal === "aal2"/);
-  assert.match(edge, /if \(!hasAal2\(token\)\)/);
+  assert.match(edge, /claims\\?\\.aal === "aal2"/);
+  assert.match(edge, /if \\(!hasAal2\\(token\\)\\)/);
   assert.match(edge, /OWNER_MFA_REQUIRED/);
+});
+
+test("owner invite claim requires AAL2 before using service-role RPC", () => {
+  assert.match(claimInvite, /claims\\?\\.aal === "aal2"/);
+  const guard = claimInvite.indexOf("if (!hasAal2(token))");
+  const privilegedCall = claimInvite.indexOf('adminClient.schema("blump_private").rpc("claim_owner_invite"');
+  assert.ok(guard >= 0, "AAL2 guard exists");
+  assert.ok(privilegedCall > guard, "AAL2 guard runs before the service-role claim RPC");
 });
