@@ -2,7 +2,7 @@ begin;
 
 create extension if not exists pgtap with schema extensions;
 
-select plan(14);
+select plan(21);
 
 -- Synthetic identities only. These rows exist in the disposable local database.
 insert into auth.users (
@@ -23,10 +23,19 @@ insert into auth.users (
   'authenticated', 'authenticated', 'non-owner-test@example.invalid', '',
   now(), now(), now(),
   '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb
+),
+(
+  '10000000-0000-4000-8000-000000000003',
+  '00000000-0000-0000-0000-000000000000',
+  'authenticated', 'authenticated', 'suspended-owner-test@example.invalid', '',
+  now(), now(), now(),
+  '{"provider":"email","providers":["email"]}'::jsonb, '{}'::jsonb
 );
 
 insert into blump_private.owner_memberships (user_id, role, status, display_label)
-values ('10000000-0000-4000-8000-000000000001', 'owner', 'active', 'Synthetic local test OWNER');
+values
+ ('10000000-0000-4000-8000-000000000001', 'owner', 'active', 'Synthetic local test OWNER'),
+ ('10000000-0000-4000-8000-000000000003', 'owner', 'suspended', 'Synthetic suspended OWNER');
 
 insert into public.blump_assistant_conversations (id, user_id, agent_slug)
 values
@@ -53,8 +62,37 @@ select ok(
   not has_function_privilege('anon', 'public.get_or_create_blump_assistant_conversation(text)', 'EXECUTE'),
   'anon cannot execute conversation RPC'
 );
+select ok(
+  has_function_privilege('authenticated', 'public.append_blump_assistant_messages(uuid,uuid,text,text)', 'EXECUTE'),
+  'authenticated may call append RPC but remains subject to its internal AAL2/OWNER guard'
+);
+select ok(
+  has_function_privilege('authenticated', 'public.get_blump_agent_prompt(text)', 'EXECUTE'),
+  'authenticated may call prompt RPC but remains subject to its internal AAL2/OWNER guard'
+);
+select ok(
+  has_function_privilege('authenticated', 'public.get_or_create_blump_assistant_conversation(text)', 'EXECUTE'),
+  'authenticated may call conversation RPC but remains subject to its internal AAL2/OWNER guard'
+);
 
 set local role authenticated;
+
+-- No JWT identity must be rejected.
+select set_config('request.jwt.claims', '{}', true);
+select throws_ok(
+  $select * from public.get_blump_agent_prompt('central-director')$,
+  'P0001', 'Accès OWNER requis',
+  'missing JWT identity cannot read the agent prompt'
+);
+
+-- A suspended OWNER at AAL2 is not an active OWNER.
+select set_config('request.jwt.claims',
+  '{"sub":"10000000-0000-4000-8000-000000000003","role":"authenticated","aal":"aal2"}', true);
+select throws_ok(
+  $select * from public.get_blump_agent_prompt('central-director')$,
+  'P0001', 'Accès OWNER requis',
+  'suspended OWNER at AAL2 cannot read the agent prompt'
+);
 
 -- An active OWNER at AAL1 must still be rejected by every protected RPC.
 select set_config('request.jwt.claims',
@@ -100,8 +138,16 @@ select lives_ok(
   'AAL2 active OWNER can read the agent prompt'
 );
 select lives_ok(
-  $$select public.get_or_create_blump_assistant_conversation('central-director')$$,
+  $select public.get_or_create_blump_assistant_conversation('central-director')$,
   'AAL2 active OWNER can get or create own conversation'
+);
+select lives_ok(
+  $select * from public.get_blump_agent_prompt('central-director-assistant')$,
+  'AAL2 active OWNER can read the assistant prompt'
+);
+select lives_ok(
+  $select public.get_or_create_blump_assistant_conversation('central-director-assistant')$,
+  'AAL2 active OWNER can get or create an assistant conversation'
 );
 select lives_ok(
   $$select public.append_blump_assistant_messages(
