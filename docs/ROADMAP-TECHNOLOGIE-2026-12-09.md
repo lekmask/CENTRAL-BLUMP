@@ -12,6 +12,8 @@ Statut : audit et plan préparés ; aucune dépendance mise à jour ; aucune con
 | @vitejs/plugin-react | 4.3.4 |
 | @supabase/supabase-js | ^2.57.0 |
 | Node CI | 20 |
+
+Dernières versions stables vérifiées le 9 décembre 2026 dans les sources officielles : React 19.3.0 (9 septembre), Vite 8.4.0 (26 novembre) et `@supabase/supabase-js` 2.120.0 (30 novembre). CASH ZONE déclare déjà Vite `^8.4.0`, React `^19.0.0`, plugin React `^6.3.0`, Supabase JS `^2.120.0` et Node `>=22.12.0`. La CI CASH ZONE est donc la référence interne de compatibilité la plus proche ; vérifier les versions résolues dans les lockfiles avant toute mise à niveau de CENTRAL BLOMP.
 | Tests | `node --test` |
 
 Le dépôt CASH ZONE utilise déjà une base plus récente (React 19, Vite 8, plugin React 6, Supabase JS 2.120 et Node >=22.12). Elle constitue une référence interne de compatibilité, pas une preuve que toutes les mises à niveau peuvent être copiées sans adaptation.
@@ -33,11 +35,11 @@ CENTRAL BLOMP reste le noyau d'orchestration et demeure indépendant de CASH ZON
 
 Technologies à évaluer, sans les ajouter d'office :
 
-- OpenTelemetry pour traces et métriques des API et agents.
-- MCP pour l'interopérabilité des outils, après vérification de la version de protocole et de la compatibilité des clients.
-- Cloudflare Workers / Agents SDK uniquement pour les tâches persistantes ou temps réel qui justifient un runtime séparé.
-- Vercel AI SDK pour une couche de modèle unifiée si le projet retient Vercel comme runtime IA.
-- pgvector uniquement si une recherche sémantique mesurée justifie son coût de maintenance.
+- **OpenTelemetry JS** : traces et métriques sont stables ; les logs JS sont encore en développement et l'instrumentation navigateur est expérimentale. Commencer par les fonctions serveur, avec échantillonnage et suppression des données personnelles.
+- **MCP** : la spécification publiée la plus récente consultée est `2026-07-28`. Elle fait évoluer le cœur vers un protocole sans état et change le transport HTTP ; tester les clients/serveurs existants avant migration.
+- **Cloudflare Workers / Agents SDK** : agents sur Durable Objects ; WebSockets, State, Scheduler et MCPClientManager sont stables, tandis que Streams et Sessions sont expérimentaux. Le plan Workers Free est limité à 100 000 requêtes/jour et 10 ms CPU par invocation ; le plan Paid démarre à 5 USD/mois. Ne pas basculer une orchestration durable sur le plan gratuit sans vérifier la facturation Durable Objects.
+- **Vercel AI SDK 7.1** : publié le 3 décembre 2026 ; apporte approbations d'outils, contrôle des appels concurrents, reprise de flux, orchestration durable et liaison OpenTelemetry. À tester dans un prototype isolé : aucune dépendance AI SDK n'est déclarée dans les deux package.json inspectés. L'AI SDK ne règle pas à lui seul les erreurs de liaison Git/Vercel observées.
+- **pgvector** : uniquement si une recherche sémantique mesurée justifie son coût de maintenance.
 
 Éviter d'installer simultanément plusieurs orchestrateurs ou plusieurs bases de mémoire.
 
@@ -79,3 +81,15 @@ Dépendances à valider avant développement : fournisseurs de données autoris�
 ## 7. Limites de cet audit
 
 Cette feuille de route ne modifie aucun fichier applicatif, aucune dépendance, aucun schéma, aucun compte fournisseur, aucune permission, aucun secret et aucun déploiement. Elle sert de plan de travail vérifiable pour les PR techniques ultérieures.
+
+
+## 8. Sources officielles vérifiées le 9 décembre 2026
+
+- React 19.3 : https://react.dev/versions et https://react.dev/blog
+- Vite 8.4 : https://vite.dev/blog et https://vite.dev/releases
+- Supabase JS 2.120.0 : https://github.com/supabase/supabase-js/releases
+- MCP 2026-07-28 : https://blog.modelcontextprotocol.io/posts/2026-07-28/
+- OpenTelemetry JS : https://opentelemetry.io/docs/languages/js/
+- Cloudflare Agents runtime : https://developers.cloudflare.com/agents/runtime/
+- Cloudflare Workers limits and pricing : https://developers.cloudflare.com/workers/platform/limits/ et https://developers.cloudflare.com/workers/platform/pricing/
+- Vercel AI SDK 7.1 : https://vercel.com/blog/ai-sdk-7-1
