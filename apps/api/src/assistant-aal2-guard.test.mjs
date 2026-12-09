@@ -6,6 +6,11 @@ const sql = await readFile(new URL("../../../docs/20261205220000_require_aal2_bl
 const edge = await readFile(new URL("../../../supabase/functions/central-assistant/index.ts", import.meta.url), "utf8");
 const claimInvite = await readFile(new URL("../../../supabase/functions/claim-owner-invite/index.ts", import.meta.url), "utf8");
 
+test("review SQL has three syntactically terminated function definitions", () => {
+  assert.equal((sql.match(/\\$function\\$;/g) || []).length, 3);
+  assert.match(sql, /COMMIT;\\s*$/i);
+});
+
 test("all owner assistant RPCs independently require AAL2", () => {
   for (const fn of ["append_blump_assistant_messages", "get_blump_agent_prompt", "get_or_create_blump_assistant_conversation"]) {
     const start = sql.indexOf("CREATE OR REPLACE FUNCTION public." + fn);
