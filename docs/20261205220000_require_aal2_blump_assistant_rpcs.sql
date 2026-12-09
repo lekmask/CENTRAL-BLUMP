@@ -35,7 +35,7 @@ begin
   where id = p_conversation_id and user_id = v_user_id;
   return true;
 end;
-$function$
+$function$;
 
 REVOKE ALL ON FUNCTION public.append_blump_assistant_messages(p_conversation_id uuid, p_request_id uuid, p_user_content text, p_assistant_content text) FROM public, anon;
 GRANT EXECUTE ON FUNCTION public.append_blump_assistant_messages(p_conversation_id uuid, p_request_id uuid, p_user_content text, p_assistant_content text) TO authenticated;
@@ -58,7 +58,7 @@ begin
     where aa.slug = p_agent_slug and aa.status in ('planned','active')
     limit 1;
 end;
-$function$
+$function$;
 
 REVOKE ALL ON FUNCTION public.get_blump_agent_prompt(p_agent_slug text) FROM public, anon;
 GRANT EXECUTE ON FUNCTION public.get_blump_agent_prompt(p_agent_slug text) TO authenticated;
@@ -89,7 +89,7 @@ begin
   returning id into v_conversation_id;
   return v_conversation_id;
 end;
-$function$
+$function$;
 
 REVOKE ALL ON FUNCTION public.get_or_create_blump_assistant_conversation(p_agent_slug text) FROM public, anon;
 GRANT EXECUTE ON FUNCTION public.get_or_create_blump_assistant_conversation(p_agent_slug text) TO authenticated;
