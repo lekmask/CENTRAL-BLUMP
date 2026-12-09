@@ -374,3 +374,36 @@ Contrôles indépendants exécutés en parallèle, en lecture seule : statut pro
 CB-01 reste en cours. Les 9 migrations distantes sont identifiées, mais il manque encore le rapprochement complet avec les fichiers sources locaux, les hashes/contenus, la reconstruction isolée et les tests. Les contrats runtime/tâches (PR #8/#9/#10/#16), AAL2 (#12), stockage (#11), passerelle (#14) et publication manuelle (#17) forment des dépendances distinctes à examiner ; aucune ne doit être fusionnée automatiquement.
 
 Aucune modification de schéma, données métier, permissions, identités, secrets, Edge Function, worker, PR state, merge ou déploiement n'a été exécutée. Cette section est documentaire seulement.
+
+
+## 17. Exécution de la commande multi-actions — contrôle consolidé du 9 décembre 2026
+
+### Infrastructure et migrations
+- Supabase `central-blump` : `ACTIVE_HEALTHY`, région `eu-west-3`, PostgreSQL 17 ; 9 migrations distantes.
+- 3 Edge Functions présentes et `ACTIVE` : `blomp-storage-manager`, `claim-owner-invite`, `central-assistant`. Cela prouve leur déploiement, pas l'exécution permanente d'un worker.
+- Inventaire SQL relu : 15 tables `blump_private` et 2 tables `public`, toutes avec RLS activée.
+- Comptages SQL relus : 9 agents, 7 assistants, 0 tâche, 0 approbation OWNER, 0 adhésion OWNER et 0 compte dans `blump_private.storage_accounts`.
+
+### Sécurité
+- Supabase Advisor : 15 constats INFO `rls_enabled_no_policy` sur les tables privées ; ne pas créer de politiques génériques, l'absence de politique peut être un cloisonnement intentionnel.
+- Supabase Advisor : 5 fonctions `SECURITY DEFINER` du schéma public accessibles à `authenticated` ; vérification SQL séparée : `anon EXECUTE=false`, `authenticated EXECUTE=true` pour les cinq. Revue du corps SQL, `search_path`, authentification et contrôle OWNER requise ; aucune révocation appliquée.
+- Health Advisor : aucun constat retourné.
+
+### GitHub et CI
+- PR #18 : ouverte, brouillon, non fusionnée, 1 fichier modifié ; tête relue avant cet ajout : `7dc9597ca63f716679056f51be25caee5e92e7e9`.
+- Workflow CI sur cette tête : run #79, succès.
+- Le README `main` est obsolète sur l'état d'infrastructure : il décrit encore une démonstration sans connexion Supabase alors que le projet Supabase est actif et contient les objets ci-dessus. Correction du README non entreprise.
+
+### Hébergement
+- Projet Vercel `central-blump` identifié.
+- Déploiement production le plus récent consulté : état `ERROR`, code `git_info_fail`, commit source `1b350f3f677ffd6dcf03a2db65d29810579ff199`. Les événements de build consultables étaient vides ; cause profonde non établie.
+- Un déploiement antérieur est `READY`. Aucun rollback, relance, promotion ou déploiement n'a été exécuté.
+
+### État et prochaines actions
+- CB-01 reste ouvert : le nombre de migrations est confirmé, mais la comparaison exacte des neuf versions avec les fichiers SQL, noms et checksums locaux n'est pas terminée.
+- Orchestration bloquée : aucun agent actif dans le registre, aucune tâche, aucune approbation OWNER, aucune adhésion OWNER.
+- BLOMP bloqué : aucun compte de stockage configuré.
+- Passerelle inter-projets : contrat et tests isolés à terminer avant activation.
+- Prochaine action : réconcilier les neuf migrations depuis les sources versionnées, puis auditer individuellement les cinq fonctions SECURITY DEFINER et définir le bootstrap OWNER sans créer d'adhésion ni de secret.
+
+Aucune modification de base, migration, donnée métier, permission, identité, secret, fonction déployée, worker, domaine, PR fusionnée ou déploiement n'a été effectuée pendant cette passe. Document de suivi uniquement.
