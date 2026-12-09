@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Activity, ClipboardList, Info } from "lucide-react";
-import { calculateWilderRsi, describeRsi, parseCloseSeries } from "./rsi.js";
+import { calculateWilderRsi, describeRsi, describeRsiAlignment, parseHistoricalSeries } from "./rsi.js";
 import "./rsi.css";
 
 const INSTRUMENTS = [
@@ -11,22 +11,26 @@ const INSTRUMENTS = [
 ];
 
 const PERIODS = [7, 14, 21];
+const dateFormatter = new Intl.DateTimeFormat("fr-FR", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" });
 
 export default function RsiPanel() {
   const [instrument, setInstrument] = useState("KO");
-  const [rawCloses, setRawCloses] = useState("");
+  const [rawHistory, setRawHistory] = useState("");
   const parsed = useMemo(() => {
     try {
-      return { values: parseCloseSeries(rawCloses), error: "" };
+      return { values: parseHistoricalSeries(rawHistory), error: "" };
     } catch (error) {
-      return { values: [], error: error.message || "Série de cours invalide." };
+      return { values: [], error: error.message || "Historique invalide." };
     }
-  }, [rawCloses]);
+  }, [rawHistory]);
 
+  const closes = parsed.values.map(point => point.close);
   const results = PERIODS.map(period => ({
     period,
-    value: calculateWilderRsi(parsed.values, period)
+    value: calculateWilderRsi(closes, period)
   }));
+  const alignment = describeRsiAlignment(results.map(result => result.value));
+  const latest = parsed.values.at(-1);
 
   return (
     <section className="rsi-panel">
@@ -34,7 +38,7 @@ export default function RsiPanel() {
         <span><Activity size={19}/></span>
         <div>
           <h2>RSI Wilder · 7 / 14 / 21</h2>
-          <p>Calcul local à partir des cours de clôture fournis. Aucun flux de marché n’est connecté.</p>
+          <p>Analyse multi-horizon avec historique daté et contrôle de cohérence.</p>
         </div>
       </div>
 
@@ -46,12 +50,12 @@ export default function RsiPanel() {
           </select>
         </label>
         <label>
-          Cours de clôture
+          Historique CSV · date;clôture
           <textarea
-            rows={5}
-            value={rawCloses}
-            onChange={event => setRawCloses(event.target.value)}
-            placeholder="Colle ici les cours historiques, du plus ancien au plus récent. Sépare-les par des virgules, espaces ou retours à la ligne."
+            rows={7}
+            value={rawHistory}
+            onChange={event => setRawHistory(event.target.value)}
+            placeholder={"date;close\n2026-11-01;62.15\n2026-11-02;62.40\n2026-11-03;61.95\n..."}
           />
         </label>
       </div>
@@ -59,8 +63,10 @@ export default function RsiPanel() {
       {parsed.error && <p className="rsi-error" role="alert">{parsed.error}</p>}
 
       <div className="rsi-meta">
-        <span><ClipboardList size={14}/> {parsed.values.length} clôture(s) saisie(s)</span>
+        <span><ClipboardList size={14}/> {parsed.values.length} clôture(s) validée(s)</span>
         <span>Symbole : {instrument}</span>
+        <span>Source : saisie CSV manuelle</span>
+        {latest && <span>Dernière donnée : {dateFormatter.format(new Date(latest.date))} · {latest.close}</span>}
       </div>
 
       <div className="rsi-results">
@@ -73,9 +79,15 @@ export default function RsiPanel() {
         ))}
       </div>
 
+      <div className="rsi-alignment">
+        <div><span>Lecture multi-horizon</span><strong>{alignment.label}</strong></div>
+        <b>{alignment.spread === null ? "—" : `${alignment.spread.toFixed(2)} pts d'écart`}</b>
+        <p>{alignment.detail}</p>
+      </div>
+
       <div className="rsi-note">
         <Info size={15}/>
-        <p>Interprétation indicative : seuils 30 / 40 / 60. Ce calculateur ne fournit pas de signal garanti ni de conseil d’investissement. Les cotations KO, WTI et crypto devront être reliées à une source autorisée avant l’affichage de données en direct. Le portefeuille OKX reste séparé et en lecture seule ; aucune clé API n’est demandée ici.</p>
+        <p>Les dates doivent être strictement croissantes et les clôtures positives. Les RSI sont calculés localement selon Wilder. La convergence ou divergence décrit uniquement les valeurs calculées ; ce n’est ni une prévision ni un conseil d’investissement. Les cotations KO, WTI et crypto ne sont pas encore reliées à une source de marché autorisée. OKX reste non connecté et en lecture seule ; aucune clé API n’est demandée ici.</p>
       </div>
     </section>
   );
