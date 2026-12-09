@@ -325,3 +325,17 @@ Les PR #5, #7, #8, #9, #10, #11, #12, #14, #16, #17 et #18 ont été retrouvées
 - Le README de `main` doit être corrigé dans une proposition documentaire distincte ; aucune modification de `main` n'a été effectuée.
 
 Aucun changement de production, donnée, identité, permission, secret, agent, fonction déployée ou configuration n'a été effectué pendant cette actualisation. Seul ce registre documentaire sur la branche d'audit est mis à jour.
+
+
+## 15. Contrôle de cohérence complémentaire — 9 décembre 2026 (relecture)
+
+Relecture directe du dépôt, de la pull request documentaire et de l'historique Supabase le 9 décembre 2026.
+
+- Projet : lekmask/CENTRAL-BLUMP
+- Migrations distantes : 9 (liste relue directement dans Supabase)
+- PR documentaire : #18, état `open`, `draft=true`, `merged=false`, cible `main`.
+- Branche d'audit : `audit/reconciliation-2026-12-08`
+- SHA de tête de PR relu : `1892c7bbd5f24ff40242c84010177579b7a22619`
+- Le SHA de tête de PR relu correspond au SHA précédemment inscrit dans le registre.
+
+Cette relecture confirme que le dossier reste une proposition documentaire en attente de revue OWNER. Aucun merge, déploiement, changement SQL, changement de permission, modification de solde, activation d'agent, démarrage de worker ou changement de secret n'a été exécuté. Les constats de sécurité et les écarts techniques déjà listés restent ouverts jusqu'à preuve de correction et tests dédiés.
