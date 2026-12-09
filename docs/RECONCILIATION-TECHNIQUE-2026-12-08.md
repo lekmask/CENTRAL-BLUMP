@@ -460,3 +460,40 @@ Vercel : projet `central-blump` identifié. Déploiement production le plus réc
 CB-01 reste OUVERT : les neuf versions distantes sont listées, mais la comparaison exacte aux migrations locales (noms, contenu et checksums) n'est pas achevée. BLOMP stockage reste bloqué faute de compte configuré. Le runtime autonome, la passerelle, RSI et la recette complète ne sont pas prouvés opérationnels.
 
 Aucune modification de données métier, migration, permissions, identité, secret, fonction, worker, déploiement, publication ou fusion effectuée. Cette actualisation porte uniquement sur le registre documentaire.
+
+
+## 19. Audit approfondi — 9 décembre 2026, 01:36–02:10 CET
+
+### CB-01 — migrations et sources SQL
+- Supabase distant : 9 versions dans `supabase_migrations.schema_migrations`.
+- Dépôt `main` : 5 fichiers SQL dans `supabase/migrations`.
+- Comparaison SQL normalisée (commentaires et espaces ignorés) : correspondances confirmées pour les versions distantes `20261205161535 blump_assistant_chat`, `20261205162356 blump_assistant_subagents`, `20261205170448 central_blomp_vault_storage`, avec respectivement les fichiers locaux `20261205170000_blump_assistant_chat.sql`, `20261205180000_blump_assistant_subagents.sql`, `20261205200000_central_blomp_vault_storage.sql`.
+- Six versions distantes ne possèdent pas de correspondance SQL normalisée exacte parmi les cinq fichiers locaux : `20261205014547`, `20261205014559`, `20261205014702`, `20261205014824`, `20261205150230`, `20261205150326`. Deux fichiers locaux (`20261205010000_central_blump_core.sql`, `20261205020000_owner_memberships.sql`) n'ont pas non plus de correspondance individuelle exacte. Ils peuvent refléter un regroupement ou une révision, mais cela n'est pas prouvé.
+- Le contrôle porte sur les corps SQL normalisés, pas sur une attestation cryptographique de checksum. CB-01 reste BLOQUÉ jusqu'à cartographie version-par-version documentée et validation de chaque divergence.
+
+### SEC-01 — fonctions, RLS et grants
+- Cinq fonctions `SECURITY DEFINER` du schéma public ; toutes exécutables par `authenticated`, aucune par `anon`, toutes avec `search_path = ''`.
+- Quatre fonctions contrôlent l'accès OWNER via `is_blump_owner()`. La cinquième, `request_blump_owner_access()`, exige une session authentifiée et ne crée qu'une adhésion au statut `invited` ; elle n'accorde pas l'accès OWNER actif.
+- Les 15 tables `blump_private` ont RLS activée et aucune policy. Le contrôle des grants confirme aucun droit direct SELECT/INSERT pour `anon` ou `authenticated` sur ces tables. Les 15 constats Advisor `rls_enabled_no_policy` sont donc INFO dans cette configuration privée, pas une preuve d'exposition.
+- Aucun grant, policy ou fonction n'a été modifié. Les tests négatifs sous identités anon/authenticated et le test d'accès OWNER restent à exécuter dans un environnement isolé.
+
+### AG-01 / RT-01 — agents, OWNER et stockage
+- Comptages SQL relus : 9 agents, 7 assistants, 0 tâche, 0 approbation OWNER, 0 adhésion dans `blump_private.owner_memberships`, 0 compte de stockage.
+- Les trois Edge Functions (`central-assistant`, `blomp-storage-manager`, `claim-owner-invite`) sont listées ACTIVE. Cela ne prouve ni invocation réussie, ni worker continu.
+- Sans adhésion OWNER active, les fonctions de conversation et de lecture des prompts restent verrouillées. Le stockage BLOMP reste bloqué faute de compte configuré.
+
+### VERCEL-01 — diagnostic sans déploiement
+- Déploiement CENTRAL de production `dpl_J8ZjmQtBXL7GrNt7EnDPny1Vrt1S` : `ERROR / git_info_fail`, source `main`, commit `1b350f3f677ffd6dcf03a2db65d29810579ff199`.
+- Le commit existe bien dans GitHub. Les événements de build retournés sont vides.
+- Le contexte Git Vercel du compte retourne `linkedProjects: []`. C'est un indice de liaison Git/projet absente ou non remontée, pas une preuve suffisante de cause racine. Le projet Vercel indique `live=false`.
+- Aucun redéploiement, changement de liaison, alias, variable ou domaine effectué.
+
+### TEST-01 / CI — preuves non destructives
+- PR #18, tête `4e65f7a2cd4381059928cb87f88c79fc012e3419`, toujours OPEN/DRAFT/non fusionnée.
+- GitHub Actions run `48197586631` : CI completed/success ; étapes unit tests, Deno type-check, build web terminées avec succès.
+- Les vérifications CI ne remplacent pas un test de bout en bout contre les fonctions de production.
+
+### Documentation à corriger ultérieurement
+Le README `main` affirme encore qu'aucune connexion Supabase n'existe, tandis que le projet dédié Supabase est ACTIVE_HEALTHY et contient 9 migrations et 3 Edge Functions. `database/schema.sql` est marqué deprecated et pointe vers la migration canonique. Ne pas modifier le README avant revue OWNER et clarification de l'état réel du backend.
+
+Aucune migration, donnée métier, permission, identité, secret, tâche, adhésion OWNER, compte de stockage, agent, worker, déploiement, domaine, alias ou fusion n'a été modifié pendant cet audit.
