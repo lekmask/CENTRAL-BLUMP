@@ -75,6 +75,48 @@ select ok(
   'authenticated may call conversation RPC but remains subject to its internal AAL2/OWNER guard'
 );
 
+select ok(
+  (select position('invited' in pg_get_expr(d.adbin, d.adrelid)) > 0
+   from pg_attribute a
+   join pg_class c on c.oid = a.attrelid
+   join pg_namespace n on n.oid = c.relnamespace
+   join pg_attrdef d on d.adrelid = c.oid and d.adnum = a.attnum
+   where n.nspname = 'blump_private'
+     and c.relname = 'owner_memberships'
+     and a.attname = 'status'),
+  'new OWNER memberships default to invited, not active'
+);
+
+select ok(
+  (select c.relrowsecurity
+   from pg_class c
+   join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'blump_private' and c.relname = 'owner_invites'),
+  'OWNER invites table has row-level security enabled'
+);
+
+select ok(
+  (select not has_table_privilege('anon', c.oid, 'SELECT')
+      and not has_table_privilege('authenticated', c.oid, 'SELECT')
+      and has_table_privilege('service_role', c.oid, 'SELECT')
+   from pg_class c
+   join pg_namespace n on n.oid = c.relnamespace
+   where n.nspname = 'blump_private' and c.relname = 'owner_invites'),
+  'OWNER invites table is readable only by service_role'
+);
+
+select ok(
+  (select not has_function_privilege('anon', p.oid, 'EXECUTE')
+      and not has_function_privilege('authenticated', p.oid, 'EXECUTE')
+      and has_function_privilege('service_role', p.oid, 'EXECUTE')
+   from pg_proc p
+   join pg_namespace n on n.oid = p.pronamespace
+   where n.nspname = 'blump_private'
+     and p.proname = 'claim_owner_invite'
+     and p.pronargs = 1),
+  'atomic OWNER invite claim is executable only by service_role'
+);
+
 set local role authenticated;
 
 -- No JWT identity must be rejected.
@@ -188,49 +230,6 @@ select throws_ok(
   )$$,
   'P0001', 'Conversation introuvable',
   'AAL2 OWNER cannot append to another user conversation'
-);
-
-
-select ok(
-  (select position('invited' in pg_get_expr(d.adbin, d.adrelid)) > 0
-   from pg_attribute a
-   join pg_class c on c.oid = a.attrelid
-   join pg_namespace n on n.oid = c.relnamespace
-   join pg_attrdef d on d.adrelid = c.oid and d.adnum = a.attnum
-   where n.nspname = 'blump_private'
-     and c.relname = 'owner_memberships'
-     and a.attname = 'status'),
-  'new OWNER memberships default to invited, not active'
-);
-
-select ok(
-  (select c.relrowsecurity
-   from pg_class c
-   join pg_namespace n on n.oid = c.relnamespace
-   where n.nspname = 'blump_private' and c.relname = 'owner_invites'),
-  'OWNER invites table has row-level security enabled'
-);
-
-select ok(
-  (select not has_table_privilege('anon', c.oid, 'SELECT')
-      and not has_table_privilege('authenticated', c.oid, 'SELECT')
-      and has_table_privilege('service_role', c.oid, 'SELECT')
-   from pg_class c
-   join pg_namespace n on n.oid = c.relnamespace
-   where n.nspname = 'blump_private' and c.relname = 'owner_invites'),
-  'OWNER invites table is readable only by service_role'
-);
-
-select ok(
-  (select not has_function_privilege('anon', p.oid, 'EXECUTE')
-      and not has_function_privilege('authenticated', p.oid, 'EXECUTE')
-      and has_function_privilege('service_role', p.oid, 'EXECUTE')
-   from pg_proc p
-   join pg_namespace n on n.oid = p.pronamespace
-   where n.nspname = 'blump_private'
-     and p.proname = 'claim_owner_invite'
-     and p.pronargs = 1),
-  'atomic OWNER invite claim is executable only by service_role'
 );
 
 select * from finish();
