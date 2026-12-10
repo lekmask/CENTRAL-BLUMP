@@ -1,0 +1,51 @@
+name: Local Supabase AAL2 database tests
+
+on:
+  pull_request:
+    branches: [main, fix/central-assistant-aal2-rpc-guard-2026-12-05]
+    paths:
+      - "supabase/**"
+      - ".github/workflows/supabase-local-tests.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  local-postgres:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install pinned Supabase CLI
+        run: npm install --global supabase@3.4.0
+
+      - name: Verify CLI version
+        run: supabase --version
+
+      - name: Initialize local-only Supabase configuration
+        run: supabase init
+
+      - name: Start disposable local Supabase stack
+        shell: bash
+        run: |
+          # Supabase CLI prints local development API keys on successful startup.
+          # Keep the raw output out of GitHub Actions logs; these keys are ephemeral,
+          # but logs should not disclose them.
+          if ! supabase start > "$RUNNER_TEMP/supabase-start.log" 2>&1; then
+            echo "Supabase local stack failed to start. Raw output is intentionally withheld to avoid logging generated credentials."
+            exit 1
+          fi
+          echo "Supabase local stack started successfully (startup credentials withheld)."
+
+      - name: Rebuild local database from repository migrations
+        run: supabase db reset
+
+      - name: Run pgTAP database tests against local Postgres
+        run: supabase test db
+
+      - name: Stop local Supabase stack
+        if: always()
+        run: supabase stop || true
