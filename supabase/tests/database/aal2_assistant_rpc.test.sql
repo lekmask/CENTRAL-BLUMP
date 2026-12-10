@@ -75,6 +75,36 @@ select ok(
   'authenticated may call conversation RPC but remains subject to its internal AAL2/OWNER guard'
 );
 
+select ok(
+  (select column_default = '''invited''::text'
+   from information_schema.columns
+   where table_schema = 'blump_private'
+     and table_name = 'owner_memberships'
+     and column_name = 'status'),
+  'new OWNER memberships default to invited, not active'
+);
+
+select ok(
+  (select relrowsecurity
+   from pg_class
+   where oid = 'blump_private.owner_invites'::regclass),
+  'OWNER invites table has row-level security enabled'
+);
+
+select ok(
+  not has_table_privilege('anon', 'blump_private.owner_invites', 'SELECT')
+  and not has_table_privilege('authenticated', 'blump_private.owner_invites', 'SELECT')
+  and has_table_privilege('service_role', 'blump_private.owner_invites', 'SELECT'),
+  'OWNER invites table is readable only by service_role'
+);
+
+select ok(
+  not has_function_privilege('anon', 'blump_private.claim_owner_invite(uuid)', 'EXECUTE')
+  and not has_function_privilege('authenticated', 'blump_private.claim_owner_invite(uuid)', 'EXECUTE')
+  and has_function_privilege('service_role', 'blump_private.claim_owner_invite(uuid)', 'EXECUTE'),
+  'atomic OWNER invite claim is executable only by service_role'
+);
+
 set local role authenticated;
 
 -- No JWT identity must be rejected.
@@ -190,36 +220,6 @@ select throws_ok(
   'AAL2 OWNER cannot append to another user conversation'
 );
 
-
-select ok(
-  (select column_default = '''invited''::text'
-   from information_schema.columns
-   where table_schema = 'blump_private'
-     and table_name = 'owner_memberships'
-     and column_name = 'status'),
-  'new OWNER memberships default to invited, not active'
-);
-
-select ok(
-  (select relrowsecurity
-   from pg_class
-   where oid = 'blump_private.owner_invites'::regclass),
-  'OWNER invites table has row-level security enabled'
-);
-
-select ok(
-  not has_table_privilege('anon', 'blump_private.owner_invites', 'SELECT')
-  and not has_table_privilege('authenticated', 'blump_private.owner_invites', 'SELECT')
-  and has_table_privilege('service_role', 'blump_private.owner_invites', 'SELECT'),
-  'OWNER invites table is readable only by service_role'
-);
-
-select ok(
-  not has_function_privilege('anon', 'blump_private.claim_owner_invite(uuid)', 'EXECUTE')
-  and not has_function_privilege('authenticated', 'blump_private.claim_owner_invite(uuid)', 'EXECUTE')
-  and has_function_privilege('service_role', 'blump_private.claim_owner_invite(uuid)', 'EXECUTE'),
-  'atomic OWNER invite claim is executable only by service_role'
-);
 
 select * from finish();
 rollback;
