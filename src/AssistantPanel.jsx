@@ -30,6 +30,11 @@ export default function AssistantPanel() {
   const [session, setSession] = useState(null);
   const [email, setEmail] = useState("");
   const [authBusy, setAuthBusy] = useState(false);
+  const [mfaState, setMfaState] = useState("checking");
+  const [mfaFactorId, setMfaFactorId] = useState("");
+  const [mfaQr, setMfaQr] = useState("");
+  const [mfaSecret, setMfaSecret] = useState("");
+  const [mfaCode, setMfaCode] = useState("");
   const [ownerStatus, setOwnerStatus] = useState("checking");
   const [agentSlug, setAgentSlug] = useState("central-director");
   const [conversationId, setConversationId] = useState(null);
@@ -59,6 +64,48 @@ export default function AssistantPanel() {
   useEffect(() => {
     let alive = true;
     if (!session?.user?.id || !supabase) {
+      setMfaState("signed-out");
+      setMfaFactorId("");
+      setMfaQr("");
+      setMfaSecret("");
+      setMfaCode("");
+      return undefined;
+    }
+    setMfaState("checking");
+    (async () => {
+      try {
+        const { data: assurance, error: assuranceError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+        if (assuranceError) throw assuranceError;
+        if (assurance?.currentLevel === "aal2") {
+          if (alive) setMfaState("verified");
+          return;
+        }
+        const { data: factors, error: factorsError } = await supabase.auth.mfa.listFactors();
+        if (factorsError) throw factorsError;
+        const totpFactors = factors?.totp || [];
+        const verifiedFactor = totpFactors.find(factor => factor.status === "verified");
+        if (!alive) return;
+        if (verifiedFactor) {
+          setMfaFactorId(verifiedFactor.id);
+          setMfaState("challenge");
+        } else if (totpFactors.some(factor => factor.status === "unverified")) {
+          setMfaState("pending-factor");
+        } else {
+          setMfaState("enroll-required");
+        }
+      } catch (error) {
+        if (alive) {
+          setMfaState("error");
+          setNotice(error.message || "Impossible de vérifier la protection MFA.");
+        }
+      }
+    })();
+    return () => { alive = false; };
+  }, [session?.user?.id, session?.access_token]);
+
+  useEffect(() => {
+    let alive = true;
+    if (!session?.user?.id || !supabase) {
       setOwnerStatus("signed-out");
       return undefined;
     }
@@ -73,7 +120,7 @@ export default function AssistantPanel() {
       }
     });
     return () => { alive = false; };
-  }, [session?.user?.id]);
+  }, [session?.user?.id, session?.access_token]);
 
   useEffect(() => {
     let alive = true;
@@ -81,7 +128,7 @@ export default function AssistantPanel() {
     generation.current += 1;
     setMessages([]);
     setConversationId(null);
-    if (!session?.user?.id || ownerStatus !== "active" || !supabase) return undefined;
+    if (!session?.user?.id || ownerStatus !== "active" || mfaState !== "verified" || !supabase) return undefined;
 
     const loadMessages = async id => {
       const { data, error } = await supabase
@@ -135,11 +182,62 @@ export default function AssistantPanel() {
       alive = false;
       if (channel) supabase.removeChannel(channel);
     };
-  }, [session?.user?.id, ownerStatus, agentSlug]);
+  }, [session?.user?.id, session?.access_token, ownerStatus, mfaState, agentSlug]);
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ behavior: "smooth", block: "end" });
   }, [messages, sending]);
+
+  async function startMfaEnrollment() {
+    if (!supabase || !session || authBusy) return;
+    setAuthBusy(true);
+    setNotice("");
+    try {
+      const { data, error } = await supabase.auth.mfa.enroll({
+        factorType: "totp",
+        friendlyName: "CENTRAL BLUMP OWNER"
+      });
+      if (error) throw error;
+      setMfaFactorId(data.id);
+      setMfaQr(data.totp.qr_code);
+      setMfaSecret(data.totp.secret);
+      setMfaCode("");
+      setMfaState("enroll");
+    } catch (error) {
+      setNotice(error.message || "Impossible de démarrer l’inscription MFA.");
+    } finally {
+      setAuthBusy(false);
+    }
+  }
+
+  async function verifyMfa(event) {
+    event.preventDefault();
+    if (!supabase || !mfaFactorId || !/^\d{6,8}$/.test(mfaCode) || authBusy) return;
+    setAuthBusy(true);
+    setNotice("");
+    try {
+      const { data: challenge, error: challengeError } = await supabase.auth.mfa.challenge({ factorId: mfaFactorId });
+      if (challengeError) throw challengeError;
+      const { error: verifyError } = await supabase.auth.mfa.verify({
+        factorId: mfaFactorId,
+        challengeId: challenge.id,
+        code: mfaCode
+      });
+      if (verifyError) throw verifyError;
+      const { data: assurance, error: assuranceError } = await supabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      if (assuranceError) throw assuranceError;
+      if (assurance?.currentLevel !== "aal2") throw new Error("Le niveau AAL2 n’a pas été confirmé. Vérifie le code et réessaie.");
+      setMfaState("verified");
+      setMfaCode("");
+      setMfaQr("");
+      setMfaSecret("");
+      setNotice("Protection MFA confirmée. Tu peux maintenant demander l’activation de l’invitation OWNER.");
+    } catch (error) {
+      setNotice(error.message || "Le code MFA n’a pas pu être vérifié.");
+    } finally {
+      setAuthBusy(false);
+    }
+  }
 
   async function sendLink(event) {
     event.preventDefault();
@@ -161,7 +259,7 @@ export default function AssistantPanel() {
   }
 
   async function requestOwnerAccess() {
-    if (!supabase || !session) return;
+    if (!supabase || !session || mfaState !== "verified") return;
     setAuthBusy(true);
     setNotice("");
     try {
@@ -251,9 +349,34 @@ export default function AssistantPanel() {
     {notice && <p className="assistant-notice" role="status">{notice}</p>}
   </section>;
 
-  if (ownerStatus !== "active") return <section className="assistant-panel">
-    <div className="assistant-heading"><span><LockKeyhole size={18}/></span><div><h2>Vérification de l’accès OWNER</h2><p>{ownerStatus === "checking" ? "Vérification de ton autorisation…" : ownerStatus === "pending" ? "Ton compte est connecté, mais son rôle OWNER n’a pas encore été activé." : "L’autorisation OWNER n’a pas pu être vérifiée."}</p></div></div>
-    {ownerStatus === "pending" && <button className="primary" onClick={requestOwnerAccess} disabled={authBusy}>Récupérer l’invitation OWNER</button>}
+  if (ownerStatus !== "active" || mfaState !== "verified") return <section className="assistant-panel">
+    <div className="assistant-heading"><span><LockKeyhole size={18}/></span><div><h2>Vérification de l’accès OWNER</h2><p>{ownerStatus === "checking" ? "Vérification de ton autorisation…" : ownerStatus === "pending" ? "Ton compte est connecté, mais son rôle OWNER n’a pas encore été activé." : ownerStatus === "active" ? "Une vérification MFA AAL2 est nécessaire pour accéder à l’assistant." : "L’autorisation OWNER n’a pas pu être vérifiée."}</p></div></div>
+    <div className="owner-mfa">
+      <h3>Vérification renforcée — application d’authentification</h3>
+      {mfaState === "checking" && <p>Vérification du niveau de sécurité…</p>}
+      {mfaState === "enroll-required" && <>
+        <p>Aucun facteur TOTP actif n’est détecté. Configure une application d’authentification (par exemple une application TOTP compatible) pour protéger l’accès OWNER.</p>
+        <button className="primary" onClick={startMfaEnrollment} disabled={authBusy}>{authBusy ? "Préparation…" : "Configurer la MFA"}</button>
+      </>}
+      {mfaState === "enroll" && <>
+        <p>Scanne ce QR code avec ton application d’authentification, puis saisis le code à usage unique affiché.</p>
+        <div className="storage-qr">
+          <img src={mfaQr} alt="QR code de configuration MFA" />
+          <p>Clé de secours manuelle : <strong>{mfaSecret}</strong></p>
+          <small>Ne partage jamais ce QR code ni cette clé. Ils permettent de générer tes codes MFA.</small>
+        </div>
+      </>}
+      {mfaState === "challenge" && <p>Saisis le code actuel de ton application d’authentification pour confirmer le niveau AAL2.</p>}
+      {(mfaState === "enroll" || mfaState === "challenge") && <form className="assistant-login owner-mfa-form" onSubmit={verifyMfa}>
+        <label htmlFor="owner-mfa-code">Code d’authentification</label>
+        <input id="owner-mfa-code" inputMode="numeric" autoComplete="one-time-code" pattern="[0-9]{6,8}" maxLength={8} required value={mfaCode} onChange={event => setMfaCode(event.target.value.replace(/\D/g, "").slice(0, 8))} placeholder="Code à 6 chiffres" />
+        <button className="primary" type="submit" disabled={authBusy || !/^\d{6,8}$/.test(mfaCode)}>{authBusy ? "Vérification…" : "Vérifier le code MFA"}</button>
+      </form>}
+      {mfaState === "verified" && <p className="owner-mfa-success">Protection MFA confirmée — niveau AAL2.</p>}
+      {mfaState === "pending-factor" && <p className="assistant-notice error">Un facteur TOTP non vérifié existe déjà. Par sécurité, aucun second facteur n’est créé automatiquement. Il faut d’abord terminer ou retirer ce facteur inachevé dans les paramètres d’authentification.</p>}
+      {mfaState === "error" && <p className="assistant-notice error">La vérification MFA a échoué. Recharge la page et réessaie.</p>}
+    </div>
+    {ownerStatus === "pending" && mfaState === "verified" && <button className="primary" onClick={requestOwnerAccess} disabled={authBusy}>Récupérer l’invitation OWNER</button>}
     <button className="text-button" onClick={() => supabase.auth.signOut()}>Se déconnecter</button>
     {notice && <p className="assistant-notice" role="status">{notice}</p>}
   </section>;
