@@ -19,6 +19,19 @@ const cors = (origin: string | null) => ({
   "Vary": "Origin"
 });
 
+const hasAal2 = (jwt: string): boolean => {
+  try {
+    const payload = jwt.split(".")[1];
+    if (!payload) return false;
+    const decoded = payload.replace(/-/g, "+").replace(/_/g, "/")
+      .padEnd(Math.ceil(payload.length / 4) * 4, "=");
+    const claims = JSON.parse(atob(decoded));
+    return claims?.aal === "aal2";
+  } catch {
+    return false;
+  }
+};
+
 const isUuid = (value: unknown): value is string =>
   typeof value === "string" &&
   /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
@@ -58,6 +71,10 @@ Deno.serve(async request => {
   });
   const { data: authData, error: authError } = await userClient.auth.getUser(token);
   if (authError || !authData.user) return respond(401, { error: "Session expirée. Reconnecte-toi." });
+  if (!hasAal2(token)) return respond(403, {
+    code: "OWNER_MFA_REQUIRED",
+    error: "Authentification AAL2 requise pour l’assistant CENTRAL BLUMP."
+  });
 
   const { data: ownerAllowed, error: ownerError } = await userClient.rpc("is_blump_owner");
   if (ownerError || ownerAllowed !== true) return respond(403, { error: "Accès réservé à un membre OWNER actif de CENTRAL BLUMP." });
