@@ -1,12 +1,14 @@
 name: Deploy CENTRAL BLUMP to GitHub Pages
 
 on:
+  # Pull requests validate the build but never publish Pages.
+  pull_request:
+    branches: [main]
+  # Publication is an explicit OWNER action from main only.
   workflow_dispatch:
 
 permissions:
   contents: read
-  pages: write
-  id-token: write
 
 concurrency:
   group: central-blump-pages
@@ -29,6 +31,10 @@ jobs:
           path: dist
 
   deploy:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    permissions:
+      pages: write
+      id-token: write
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
