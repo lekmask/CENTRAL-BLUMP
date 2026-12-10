@@ -51,7 +51,7 @@ export default function App() {
       if (alive) setOwnerStatus(checkError ? "error" : data === true ? "active" : "pending");
     });
     return () => { alive = false; };
-  }, [session?.user?.id]);
+  }, [session?.user?.id, session?.access_token]);
 
   async function sendLoginLink(event) {
     event.preventDefault();
