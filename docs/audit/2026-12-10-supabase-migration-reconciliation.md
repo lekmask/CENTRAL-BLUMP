@@ -11,7 +11,7 @@ La structure métier principale est présente à distance. L'historique de migra
 | Historique distant | Fichier local | Résultat |
 |---|---|---|
 | `20261205014547 central_blump_core_schema_v1` + `20261205014559 central_blump_indexes_and_agent_assistants_v1` | `20261205010000_central_blump_core.sql` | Les tables privées attendues, les tables d'agents/assistants, les tâches, les fichiers et les index sont présentes. Le fichier local regroupe les éléments en un seul fichier. |
-| `20261205014702 central_blump_owner_memberships_v1` | `20261205020000_owner_memberships.sql` | Table présente, mais le défaut distant de `status` était `active`, contre `invited` dans le fichier local. Ce n'est pas une égalité exacte. |
+| `20261205014702 central_blump_owner_memberships_v1` | `20261205020000_owner_memberships.sql` | Table présente. Le défaut distant était `active` au relevé initial ; la migration forward-only `20261210070749` l'a maintenant remplacé par `invited`. |
 | `20261205161535 blump_assistant_chat` | `20261205170000_blump_assistant_chat.sql` | Tables, RLS, politiques et RPC d'assistant présentes. |
 | `20261205162356 blump_assistant_subagents` | `20261205180000_blump_assistant_subagents.sql` | Les RPC distantes acceptent bien les slugs des assistants et vérifient OWNER/AAL2. |
 | `20261205170448 central_blomp_vault_storage` | `20261205200000_central_blomp_vault_storage.sql` | Colonnes de stockage, routes, Vault, fonctions et ACL serveur présents. Les fonctions `store_storage_secret` et `read_storage_secret` sont exécutables par `service_role` et `postgres`, pas par les rôles publics. |
@@ -25,7 +25,7 @@ La structure métier principale est présente à distance. L'historique de migra
 
 ## Correction versionnée proposée
 
-Le fichier `20261210070000_reconcile_owner_invites_and_membership_defaults.sql` ajoute une migration *forward-only* et idempotente :
+Le fichier `20261210070749_reconcile_owner_invites_and_membership_defaults.sql` ajoute une migration *forward-only* et idempotente :
 - conserve les lignes existantes ;
 - met le défaut des nouveaux statuts OWNER à `invited` (plus sûr que `active`) sans modifier les memberships existants ;
 - crée la table d'invitation si elle manque ;
@@ -33,7 +33,7 @@ Le fichier `20261210070000_reconcile_owner_invites_and_membership_defaults.sql` 
 - recrée l'index d'unicité des invitations en attente ;
 - recrée la fonction atomique de réclamation et limite son exécution à `service_role`.
 
-Cette migration n'a pas été appliquée au projet Supabase distant. Elle doit d'abord passer le replay Supabase local et les tests CI. Elle ne prétend pas réécrire l'historique original : elle capture l'état fonctionnel distant dans une migration future et explicite le défaut de statut.
+Cette migration a été appliquée au projet Supabase `mudinaanjnmzsnqeqfvo` le 10/12/2026 et enregistrée à distance sous la version `20261210070749`. Le replay local et les 25 assertions pgTAP ont réussi avant application. Le contrôle post-application confirme le défaut `invited`, les ACL service_role-only et la conservation des données : 0 membership existant et 1 invitation en attente. Elle ne réécrit pas les migrations historiques : elle capture l'état fonctionnel distant dans une migration forward-only et explicite le défaut de statut.
 
 ## Contrôles de sécurité distants
 
@@ -49,4 +49,4 @@ Cette migration n'a pas été appliquée au projet Supabase distant. Elle doit d
 1. Obtenir ou reconstituer depuis une source de confiance le SQL original de `20261205014824` pour documenter précisément la réservation d'identité OWNER.
 2. Exécuter le replay local et les tests sur la nouvelle migration.
 3. Vérifier le diff final de schéma sur un environnement jetable.
-4. Faire approuver explicitement toute application de migration sur la base distante de production.
+4. Obtenir ou reconstituer le SQL original de `20261205014824` et vérifier la correspondance fonctionnelle exacte des migrations regroupées ; ne pas lancer de réparation d'historique à l'aveugle.
