@@ -8,7 +8,7 @@ assert.ok(!source.includes('match(/^Bearer\\\\s+(.+)$/i)'), "Bearer parser must 
 assert.ok(source.includes('].join("\\n")'), "System prompt lines must be joined with real newline separators");
 assert.ok(!source.includes('].join("\\\\n")'), "System prompt must not contain literal backslash-n separators");
 
-const ownerGuard = await readFile(new URL("../../migrations/20261210010000_require_owner_aal2.sql", import.meta.url), "utf8");
+const ownerGuard = await readFile(new URL("../../migrations/20261210051635_require_owner_aal2.sql", import.meta.url), "utf8");
 assert.match(ownerGuard, /coalesce\(\(select auth\.jwt\(\)\)\s*->>\s*'aal',\s*''\)\s*=\s*'aal2'/,
   "CENTRAL BLOMP OWNER authorization must require an AAL2 JWT");
 assert.match(ownerGuard, /m\.status\s*=\s*'active'/,
