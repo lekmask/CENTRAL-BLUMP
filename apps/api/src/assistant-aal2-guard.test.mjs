@@ -2,9 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 
-const sql = await readFile(new URL("../supabase/migrations/20261210062000_require_aal2_blump_assistant_rpcs.sql", import.meta.url), "utf8");
-const edge = await readFile(new URL("../supabase/functions/central-assistant/index.ts", import.meta.url), "utf8");
-const claimInvite = await readFile(new URL("../supabase/functions/claim-owner-invite/index.ts", import.meta.url), "utf8");
+const sql = await readFile(new URL("../../../supabase/migrations/20261210062000_require_aal2_blump_assistant_rpcs.sql", import.meta.url), "utf8");
+const edge = await readFile(new URL("../../../supabase/functions/central-assistant/index.ts", import.meta.url), "utf8");
+const claimInvite = await readFile(new URL("../../../supabase/functions/claim-owner-invite/index.ts", import.meta.url), "utf8");
 
 test("migration has three terminated AAL2-protected RPC definitions", () => {
   assert.equal((sql.match(/\$function\$;/g) || []).length, 3);
