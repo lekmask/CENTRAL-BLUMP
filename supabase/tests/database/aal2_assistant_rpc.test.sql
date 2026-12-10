@@ -85,9 +85,14 @@ select ok(
 );
 
 select ok(
-  (select relrowsecurity
-   from pg_class
-   where oid = 'blump_private.owner_invites'::regclass),
+  exists (
+    select 1
+    from pg_class as relation
+    join pg_namespace as namespace on namespace.oid = relation.relnamespace
+    where namespace.nspname = 'blump_private'
+      and relation.relname = 'owner_invites'
+      and relation.relrowsecurity
+  ),
   'OWNER invites table has row-level security enabled'
 );
 
