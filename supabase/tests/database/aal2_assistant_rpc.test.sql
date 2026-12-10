@@ -75,6 +75,122 @@ select ok(
   'authenticated may call conversation RPC but remains subject to its internal AAL2/OWNER guard'
 );
 
+set local role authenticated;
+
+-- No JWT identity must be rejected.
+select set_config('request.jwt.claims', '{}', true);
+select throws_ok(
+  $$select * from public.get_blump_agent_prompt('central-director')$$,
+  'P0001', 'Accès OWNER requis',
+  'missing JWT identity cannot read the agent prompt'
+);
+
+-- A suspended OWNER at AAL2 is not an active OWNER.
+select set_config('request.jwt.claims',
+  '{"sub":"10000000-0000-4000-8000-000000000003","role":"authenticated","aal":"aal2"}', true);
+select throws_ok(
+  $$select * from public.get_blump_agent_prompt('central-director')$$,
+  'P0001', 'Accès OWNER requis',
+  'suspended OWNER at AAL2 cannot read the agent prompt'
+);
+
+-- An active OWNER at AAL1 must still be rejected by every protected RPC.
+select set_config('request.jwt.claims',
+  '{"sub":"10000000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal1"}', true);
+
+select throws_ok(
+  $$select * from public.get_blump_agent_prompt('central-director')$$,
+  'P0001', 'Accès OWNER requis',
+  'AAL1 OWNER cannot read the agent prompt'
+);
+select throws_ok(
+  $$select public.get_or_create_blump_assistant_conversation('central-director')$$,
+  'P0001', 'Accès OWNER actif requis',
+  'AAL1 OWNER cannot create or retrieve a conversation'
+);
+select throws_ok(
+  $$select public.append_blump_assistant_messages(
+    '20000000-0000-4000-8000-000000000001',
+    '30000000-0000-4000-8000-000000000001',
+    'test user message',
+    'test assistant message'
+  )$$,
+  'P0001', 'Accès OWNER actif requis',
+  'AAL1 OWNER cannot append messages'
+);
+
+-- AAL2 is necessary but not sufficient: membership is also required.
+select set_config('request.jwt.claims',
+  '{"sub":"10000000-0000-4000-8000-000000000002","role":"authenticated","aal":"aal2"}', true);
+
+select throws_ok(
+  $$select * from public.get_blump_agent_prompt('central-director')$$,
+  'P0001', 'Accès OWNER requis',
+  'AAL2 non-OWNER cannot read the agent prompt'
+);
+
+-- Only the synthetic active OWNER at AAL2 may proceed.
+select set_config('request.jwt.claims',
+  '{"sub":"10000000-0000-4000-8000-000000000001","role":"authenticated","aal":"aal2"}', true);
+
+select lives_ok(
+  $$select * from public.get_blump_agent_prompt('central-director')$$,
+  'AAL2 active OWNER can read the agent prompt'
+);
+select lives_ok(
+  $$select public.get_or_create_blump_assistant_conversation('central-director')$$,
+  'AAL2 active OWNER can get or create own conversation'
+);
+select lives_ok(
+  $$select * from public.get_blump_agent_prompt('central-director-assistant')$$,
+  'AAL2 active OWNER can read the assistant prompt'
+);
+select lives_ok(
+  $$select public.get_or_create_blump_assistant_conversation('central-director-assistant')$$,
+  'AAL2 active OWNER can get or create an assistant conversation'
+);
+select lives_ok(
+  $$select public.append_blump_assistant_messages(
+    '20000000-0000-4000-8000-000000000001',
+    '30000000-0000-4000-8000-000000000001',
+    'test user message',
+    'test assistant message'
+  )$$,
+  'AAL2 active OWNER can append messages to own conversation'
+);
+select is(
+  (select count(*)::int from public.blump_assistant_messages
+   where conversation_id = '20000000-0000-4000-8000-000000000001'),
+  2,
+  'first request creates exactly two messages'
+);
+select lives_ok(
+  $$select public.append_blump_assistant_messages(
+    '20000000-0000-4000-8000-000000000001',
+    '30000000-0000-4000-8000-000000000001',
+    'test user message',
+    'test assistant message'
+  )$$,
+  'replayed request is idempotent'
+);
+select is(
+  (select count(*)::int from public.blump_assistant_messages
+   where conversation_id = '20000000-0000-4000-8000-000000000001'),
+  2,
+  'replayed request does not create duplicate messages'
+);
+select throws_ok(
+  $$select public.append_blump_assistant_messages(
+    '20000000-0000-4000-8000-000000000002',
+    '30000000-0000-4000-8000-000000000002',
+    'cross-user attempt',
+    'must be denied'
+  )$$,
+  'P0001', 'Conversation introuvable',
+  'AAL2 OWNER cannot append to another user conversation'
+);
+
+
 select ok(
   (select position('invited' in pg_get_expr(d.adbin, d.adrelid)) > 0
    from pg_attribute a
