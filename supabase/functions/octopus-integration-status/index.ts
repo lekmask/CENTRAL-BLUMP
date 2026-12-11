@@ -42,7 +42,7 @@ Deno.serve(async (request: Request) => {
   if (!constantTimeEqual(expected, supplied)) return json(401, { error: "INVALID_SIGNATURE" });
 
   // This endpoint is deliberately read-only and returns no account, file, user or secret data.
-  // Timestamp + nonce limit accidental replay; replaying this idempotent health GET has no side effects.
+  // The timestamp bounds the signature lifetime. This idempotent health GET has no side effects, so replaying it cannot mutate state.
   return json(200, {
     service: "central-blomp",
     status: "ok",
