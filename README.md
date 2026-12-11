@@ -24,7 +24,8 @@ Plateforme indépendante de stockage, de mémoire et de coordination IA. CENTRAL
 ### Sécurité et performance
 - Aucun problème critique n'a été remonté par les contrôles Supabase au moment de la vérification.
 - Les tables applicatives inspectées ont RLS activé. Les fonctions RPC sensibles utilisent un `search_path` vide et vérifient les droits OWNER/AAL2 ; l'exécution anonyme de ces RPC est refusée.
-- Des avertissements non critiques subsistent sur des fonctions `SECURITY DEFINER` appelables par les utilisateurs authentifiés et sur quelques clés étrangères sans index. Ne pas supprimer ces protections ni ces index sans analyser les dépendances et les usages réels.
+- Les RPC `SECURITY DEFINER` appelables par des utilisateurs authentifiés sont protégées par des contrôles OWNER/AAL2 ; `request_blump_owner_access` ne crée qu'une adhésion au statut `invited`. Les tables `blump_private` n'accordent pas l'usage de schéma aux rôles `anon` et `authenticated`.
+- Les 3 clés étrangères sans index signalées ont reçu des index dédiés dans la migration `20261211121831_add_central_blump_foreign_key_indexes`. L'advisor ne signale plus de clé étrangère non indexée. Les index encore marqués « inutilisés » sont conservés : les tables concernées sont vides ou très peu utilisées, et il ne faut pas les supprimer avant d'avoir des métriques réelles.
 
 ### Interface web et déploiement
 - Le site de production `https://central-blump.vercel.app/` répond HTTP 200 ; le dernier déploiement Vercel contrôlé sur `main` est `READY`.
