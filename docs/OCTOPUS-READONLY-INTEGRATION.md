@@ -9,7 +9,7 @@ This function provides a deliberately narrow server-to-server health check for t
 - Required headers: `x-octopus-timestamp` and `x-octopus-signature`.
 - Required query parameter: a 16-byte hex `nonce`.
 - Signed message: timestamp, HTTP method, request pathname and nonce, separated by newlines.
-- Timestamp tolerance: 60 seconds.
+- Timestamp tolerance: 60 seconds. The nonce is included in the signature; no persistent replay cache is used because this endpoint is an idempotent health-only GET with no side effects.
 - No Supabase service-role key, user JWT, Blomp credential, file metadata or personal data is returned.
 - This is an idempotent health GET only. It does not expose storage inventory, read memory, start agents, or permit writes.
 
