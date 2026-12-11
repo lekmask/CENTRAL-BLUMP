@@ -31,6 +31,7 @@ Plateforme indépendante de stockage, de mémoire et de coordination IA. CENTRAL
 - Le site de production `https://central-blump.vercel.app/` répond HTTP 200 ; le dernier déploiement Vercel contrôlé sur `main` est `READY`.
 - Le projet Vercel sert une interface Vite statique qui communique directement avec Supabase. Il ne déclare pas de route Vercel `/api/health` : un 404 sur cette URL n'est donc pas, à lui seul, une panne de l'application.
 - Les dossiers et compteurs de démonstration ne sont pas un inventaire de fichiers Blomp. Aucune synchronisation de fichiers n'est déclarée opérationnelle.
+- Le badge `MODE DÉMO` est affiché dans l'interface tant que le stockage Blomp et les agents IA n'ont pas été validés de bout en bout.
 - Aucun groupe d'erreurs runtime Vercel n'a été trouvé sur les dernières 24 heures.
 
 ### Étapes nécessaires avant l'activation réelle
