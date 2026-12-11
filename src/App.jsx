@@ -104,7 +104,7 @@ export default function App() {
       <div className="side-foot"><LockKeyhole size={15}/> Accès supervisé</div>
     </aside>
     <main className="main">
-      <header className="top"><div className="mobile-brand"><Cloud size={19}/> CENTRAL BLUMP</div><div className="breadcrumb">Espace sécurisé <span>/</span> {active}</div><span className="demo-pill"><i/> {ownerLabel.toUpperCase()}</span></header>
+      <header className="top"><div className="mobile-brand"><Cloud size={19}/> CENTRAL BLUMP</div><div className="breadcrumb">Espace sécurisé <span>/</span> {active}</div><span className="demo-pill demo-pill--demo" title="Les intégrations externes ne sont pas encore validées"><i/> MODE DÉMO</span></header>
       <section className="hero"><div><p className="eyebrow">ÉCOSYSTÈME INDÉPENDANT</p><h1>{active}</h1><p className="sub">Stockage, mémoire et coordination dans un espace unique.</p></div><div className="hero-art"><Cloud size={34}/></div></section>
 
       {active === "Discussion IA" ? <AssistantPanel /> : active === "Comptes stockage" ? <BlompStoragePanel /> : active === "Vue générale" ? <>
