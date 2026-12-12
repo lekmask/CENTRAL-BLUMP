@@ -27,7 +27,7 @@ export default function App() {
     let alive = true;
     supabase.auth.getSession().then(({ data, error: sessionError }) => {
       if (!alive) return;
-      if (sessionError) setError("Impossible de lire la session CENTRAL BLUMP.");
+      if (sessionError) setError("Impossible de lire la session CENTRAL BLOMP.");
       setSession(data?.session || null);
     });
     const { data } = supabase.auth.onAuthStateChange((_event, nextSession) => {
@@ -85,7 +85,7 @@ export default function App() {
       const { data: allowed, error: verifyError } = await supabase.rpc("is_blump_owner");
       if (verifyError || allowed !== true) throw new Error("Le rôle OWNER n'est pas encore confirmé. Recharge la page.");
       setOwnerStatus("active");
-      setNotice("Accès OWNER CENTRAL BLUMP activé pour cette session.");
+      setNotice("Accès OWNER CENTRAL BLOMP activé pour cette session.");
     } catch (err) {
       setError(err?.message || "Impossible de réclamer l'invitation. Vérifie que cette session utilise l'adresse e-mail invitée.");
     } finally { setBusy(false); }
@@ -98,13 +98,13 @@ export default function App() {
 
   return <div className="layout">
     <aside className="sidebar">
-      <div className="brand"><span className="brand-icon"><Cloud size={23}/></span><span><b>CENTRAL BLUMP</b><small>STORAGE ECOSYSTEM</small></span></div>
+      <div className="brand"><span className="brand-icon"><Cloud size={23}/></span><span><b>CENTRAL BLOMP</b><small>STORAGE ECOSYSTEM</small></span></div>
       <div className="owner"><span className="avatar">O</span><span><b>ESPACE OWNER</b><small>{ownerLabel}</small></span><i/></div>
       <nav>{nav.map(([label, Icon]) => <button key={label} className={active === label ? "nav-item selected" : "nav-item"} onClick={() => setActive(label)}><Icon size={17}/>{label}</button>)}</nav>
       <div className="side-foot"><LockKeyhole size={15}/> Accès supervisé</div>
     </aside>
     <main className="main">
-      <header className="top"><div className="mobile-brand"><Cloud size={19}/> CENTRAL BLUMP</div><div className="breadcrumb">Espace sécurisé <span>/</span> {active}</div><span className="demo-pill demo-pill--demo" title="Les intégrations externes ne sont pas encore validées"><i/> MODE DÉMO</span></header>
+      <header className="top"><div className="mobile-brand"><Cloud size={19}/> CENTRAL BLOMP</div><div className="breadcrumb">Espace sécurisé <span>/</span> {active}</div><span className="demo-pill demo-pill--demo" title="Les intégrations externes ne sont pas encore validées"><i/> MODE DÉMO</span></header>
       <section className="hero"><div><p className="eyebrow">ÉCOSYSTÈME INDÉPENDANT</p><h1>{active}</h1><p className="sub">Stockage, mémoire et coordination dans un espace unique.</p></div><div className="hero-art"><Cloud size={34}/></div></section>
 
       {active === "Discussion IA" ? <AssistantPanel /> : active === "Comptes stockage" ? <BlompStoragePanel /> : active === "Vue générale" ? <>
@@ -115,7 +115,7 @@ export default function App() {
           <article><span>Agents IA</span><b>À initialiser</b><small>Pas encore de runtime autonome actif</small></article>
         </section>
         <section className="assistant-panel">
-          <div className="assistant-heading"><span><ShieldCheck size={18}/></span><div><h2>Accès propriétaire CENTRAL BLUMP</h2><p>Connecte-toi avec l'adresse e-mail qui a reçu l'invitation OWNER. Le même compte sera partagé entre tes appareils.</p></div></div>
+          <div className="assistant-heading"><span><ShieldCheck size={18}/></span><div><h2>Accès propriétaire CENTRAL BLOMP</h2><p>Connecte-toi avec l'adresse e-mail qui a reçu l'invitation OWNER. Le même compte sera partagé entre tes appareils.</p></div></div>
           {!supabaseConfigured ? <p className="assistant-notice error">Configuration Supabase absente. Aucun accès ne peut être vérifié.</p> :
             !session ? <form className="assistant-login" onSubmit={sendLoginLink}>
               <label htmlFor="central-owner-email">Adresse e-mail invitée</label>
@@ -143,7 +143,7 @@ export default function App() {
           <button className="primary" onClick={() => setActive("Vue générale")}>Retour à la vue générale</button>
         </section>
       </>}
-      <footer>CENTRAL BLUMP · Données réelles uniquement · Actions sensibles soumises à validation OWNER</footer>
+      <footer>CENTRAL BLOMP · Données réelles uniquement · Actions sensibles soumises à validation OWNER</footer>
     </main>
   </div>;
 }
