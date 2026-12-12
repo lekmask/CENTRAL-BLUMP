@@ -40,7 +40,7 @@ The function is already deployed in the active CENTRAL BLUMP project. Do not red
 
 ## Configuration verification status
 
-Vercel has a sensitive `CENTRAL_BLOMP_HMAC_SECRET` variable record for Preview and Production. The secret value was not read during the audit. The presence/value of `OCTOPUS_CENTRAL_HMAC_SECRET` in Supabase Edge Function secrets was not independently verified. Therefore a successful authenticated end-to-end handshake is not confirmed.
+Vercel has a sensitive `CENTRAL_BLOMP_HMAC_SECRET` variable record for Preview and Production. The secret value was not read during the audit. An unauthenticated request to the deployed endpoint returned HTTP 503. The deployed function returns `INTEGRATION_NOT_CONFIGURED` when `OCTOPUS_CENTRAL_HMAC_SECRET` is absent or shorter than 32 characters. The Supabase-side secret is therefore missing or invalid. No secret value was read or exposed; a successful authenticated handshake is not possible yet.
 
 The connector must remain fail-closed and report disconnected/unverified until the same high-entropy secret is securely configured on both sides and positive/negative tests pass.
 
