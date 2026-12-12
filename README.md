@@ -1,6 +1,6 @@
-# CENTRAL-BLUMP
+# CENTRAL BLOMP
 
-Plateforme indépendante de stockage, de mémoire et de coordination IA. CENTRAL BLUMP possède son propre projet Supabase et ne fusionne ni ses identités ni ses données avec CASH ZONE.
+Plateforme indépendante de stockage, de mémoire et de coordination IA. CENTRAL BLOMP possède son propre projet Supabase et ne fusionne ni ses identités ni ses données avec CASH ZONE.
 
 ## Décisions validées
 - Indépendance complète vis-à-vis de CASH ZONE.
@@ -41,7 +41,7 @@ Plateforme indépendante de stockage, de mémoire et de coordination IA. CENTRAL
 4. Ajouter les identifiants S3/Blomp dans le panneau sécurisé, tester le bucket, puis vérifier l'écriture, la lecture, le déchiffrement et la suppression du fichier témoin.
 5. N'affecter les espaces de stockage et n'activer les écritures qu'après réussite de tous les contrôles.
 
-**Indépendance des projets :** CENTRAL BLUMP et CASH ZONE restent séparés. Aucune donnée ni migration CASH ZONE ne doit être déplacée vers CENTRAL BLUMP.
+**Indépendance des projets :** CENTRAL BLOMP et CASH ZONE restent séparés. Aucune donnée ni migration CASH ZONE ne doit être déplacée vers CENTRAL BLOMP.
 ## Lancer en local
 Prérequis : Node.js 20+.
 
@@ -61,8 +61,8 @@ Copier `.env.example` vers `.env`. Ne jamais committer de secrets. Les clés `se
 ## Structure
 - `src/` : interface React responsive.
 - `apps/api/` : API serveur minimale et règles de validation locale.
-- `supabase/` : migrations et fonctions Edge du projet CENTRAL BLUMP.
+- `supabase/` : migrations et fonctions Edge du projet CENTRAL BLOMP.
 - `docs/` : architecture, sécurité et plan de réalisation.
 - `database/schema.sql` : ancien brouillon remplacé par les migrations versionnées.
 
-**Important :** ne jamais appliquer une migration CENTRAL BLUMP à la base CASH ZONE. Les deux projets Supabase doivent rester séparés. Les agents CASH ZONE ne sont pas hébergés dans CENTRAL BLUMP.
+**Important :** ne jamais appliquer une migration CENTRAL BLOMP à la base CASH ZONE. Les deux projets Supabase doivent rester séparés. Les agents CASH ZONE ne sont pas hébergés dans CENTRAL BLOMP.
