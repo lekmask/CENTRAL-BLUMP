@@ -1,8 +1,8 @@
 -- Durable replay protection for signed CASH ZONE -> BLOMP gateway envelopes.
 -- The raw nonce is never stored; callers submit a SHA-256 hex digest.
-create schema if not exists private;
+create schema if not exists gateway_private;
 
-create table if not exists private.blomp_gateway_nonce_claims (
+create table if not exists gateway_private.blomp_gateway_nonce_claims (
   source_system text not null check (source_system = 'CASH_ZONE'),
   signature_kid text not null check (signature_kid ~ '^[A-Za-z0-9_-]{1,64}$'),
   nonce_sha256 text not null check (nonce_sha256 ~ '^[0-9a-f]{64}$'),
@@ -12,11 +12,11 @@ create table if not exists private.blomp_gateway_nonce_claims (
 );
 
 create index if not exists blomp_gateway_nonce_claims_expires_at_idx
-  on private.blomp_gateway_nonce_claims (expires_at);
+  on gateway_private.blomp_gateway_nonce_claims (expires_at);
 
-alter table private.blomp_gateway_nonce_claims enable row level security;
-revoke all on schema private from public, anon, authenticated;
-revoke all on table private.blomp_gateway_nonce_claims from public, anon, authenticated, service_role;
+alter table gateway_private.blomp_gateway_nonce_claims enable row level security;
+revoke all on schema gateway_private from public, anon, authenticated;
+revoke all on table gateway_private.blomp_gateway_nonce_claims from public, anon, authenticated, service_role;
 
 create or replace function public.claim_blomp_gateway_nonce(
   p_source_system text,
@@ -44,7 +44,7 @@ begin
     raise exception 'invalid_gateway_nonce_claim' using errcode = '22023';
   end if;
 
-  insert into private.blomp_gateway_nonce_claims (
+  insert into gateway_private.blomp_gateway_nonce_claims (
     source_system, signature_kid, nonce_sha256, expires_at
   )
   values (
