@@ -20,7 +20,7 @@ select ok(
 );
 
 select ok(
-  not has_table_privilege('authenticated', 'private.blomp_gateway_nonce_claims', 'SELECT'),
+  not has_table_privilege('authenticated', 'gateway_private.blomp_gateway_nonce_claims', 'SELECT'),
   'authenticated cannot read nonce claim table'
 );
 
