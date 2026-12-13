@@ -47,3 +47,14 @@ Commande : `npm test` (le dépôt utilise `node --test`).
 Cette étape ne persiste pas les nonces et ne fournit donc pas encore une protection anti-rejeu durable. Elle ne stocke pas les messages, n'envoie pas de réponse signée, n'appelle pas d'agent, ne crée aucune tâche et ne déploie aucune Edge Function. Ces éléments exigent une migration et un adaptateur serveur supplémentaires, après réconciliation de l'historique de migrations BLOMP.
 
 Aucune clé privée, clé Supabase ou identifiant fournisseur n'est inclus dans le dépôt.
+
+
+## Étape 2 — anti-rejeu durable préparé (2026-12-13)
+
+La migration candidate `20261213140000_blomp_gateway_nonce_replay_protection.sql` ajoute une table privée dont la clé primaire est `(source_system, signature_kid, nonce_sha256)`. Le nonce brut n'est pas persisté. La fonction atomique `public.claim_blomp_gateway_nonce` insère avec `ON CONFLICT DO NOTHING` : un premier claim retourne `true`, toute répétition retourne `false`. Elle rejette les expirations passées et les TTL supérieurs à cinq minutes. L'exécution est réservée à `service_role`; les rôles `anon` et `authenticated` n'ont aucun accès à la table ou à la fonction.
+
+Le module serveur `apps/api/src/replay-guard.mjs` valide les paramètres, calcule le SHA-256 du nonce et appelle un adaptateur RPC fourni par le serveur. Il échoue fermé si le stockage est absent, en erreur ou retourne une réponse inattendue. Ses tests Node couvrent le premier claim, le doublon, l'indisponibilité, les paramètres invalides et l'absence de nonce brut dans les arguments RPC.
+
+**Ordre obligatoire d'intégration :** valider la forme et la signature Ed25519 de l'enveloppe, puis réclamer atomiquement le nonce via un client Supabase service-role exclusivement côté serveur, puis seulement traiter la demande en lecture seule. Ne jamais exposer le client service-role au navigateur.
+
+**Limites restantes :** la migration est une proposition sur branche et n'a pas été appliquée à Supabase ; la fonction RPC n'est pas encore câblée au serveur HTTP/API de production ; aucun adaptateur Supabase réel ni test de concurrence contre PostgreSQL n'a encore été exécuté. La passerelle reste donc non opérationnelle et ne doit pas accepter de messages en production. Une tâche de purge des nonces expirés et un test de concurrence réel sont à prévoir avant activation.
