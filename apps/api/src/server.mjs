@@ -7,11 +7,20 @@ const port = Number(process.env.PORT || 8787);
 const MAX_GATEWAY_BODY_BYTES = 20_000;
 
 async function readJsonBody(req, maxBytes = MAX_GATEWAY_BODY_BYTES) {
+  const declaredLength = Number(req.headers["content-length"] || 0);
+  if (Number.isFinite(declaredLength) && declaredLength > maxBytes) {
+    req.resume();
+    throw new Error("BODY_TOO_LARGE");
+  }
+
   const chunks = [];
   let total = 0;
   for await (const chunk of req) {
     total += chunk.byteLength;
-    if (total > maxBytes) throw new Error("BODY_TOO_LARGE");
+    if (total > maxBytes) {
+      req.resume();
+      throw new Error("BODY_TOO_LARGE");
+    }
     chunks.push(chunk);
   }
   const raw = Buffer.concat(chunks).toString("utf8");
