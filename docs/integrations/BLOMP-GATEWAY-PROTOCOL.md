@@ -53,7 +53,9 @@ Une validation réussie renvoie uniquement un ACK technique `verification-only`.
 - Tests Node du protocole : 11 cas couvrant signature, canonicalisation, falsification, expiration, horloge, capacités, route, champs sensibles et payload.
 - Tests Node anti-rejeu : claim, doublon, indisponibilité, TTL invalide et signature vérifiée avant le stockage.
 - Tests HTTP ajoutés : health scaffold, configuration absente fail-closed, JSON malformé et corps supérieur à 20 Ko.
-- Commande : `npm test`.
+- Test PostgreSQL concurrentiel opt-in : lance deux RPC identiques en parallèle et exige exactement un succès ; il est ignoré sans `SUPABASE_URL` et `SUPABASE_SERVICE_ROLE_KEY` d'un projet de test jetable.
+- Migration candidate additionnelle : RPC de purge bornée (1 à 5 000 lignes par appel), réservé à `service_role`, non planifié. Le test pgTAP vérifie existence, permissions et suppression d'une ligne expirée.
+- Commande : `npm test` ; pour le test concurrentiel, fournir uniquement les identifiants d'un projet Supabase jetable dans l'environnement local/CI.
 
 Les tests HTTP viennent d'être ajoutés et attendent une exécution CI sur le HEAD actuel. Ne pas annoncer leur réussite avant le résultat du workflow.
 
@@ -61,7 +63,7 @@ Les tests HTTP viennent d'être ajoutés et attendent une exécution CI sur le H
 
 1. CI complète sur le HEAD actuel et test d'intégration HTTP avec Supabase de test.
 2. Test de concurrence PostgreSQL : deux claims simultanés du même nonce, exactement un seul succès.
-3. Job de purge/rétention des nonces expirés.
+3. Planifier, après approbation OWNER, l'appel périodique au RPC de purge bornée ; le RPC et ses tests sont préparés, mais aucun scheduler n'est activé.
 4. Réconciliation de l'historique des migrations et revue de la dépendance PR #14.
 5. Configuration OWNER approuvée : URL Supabase, service-role uniquement côté serveur et clé publique partenaire vérifiée hors bande.
 6. Revue de sécurité de l'exposition HTTP, puis approbation OWNER explicite avant migration distante ou activation.
