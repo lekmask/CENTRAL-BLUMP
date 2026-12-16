@@ -1,6 +1,6 @@
 begin;
 
-select plan(8);
+select plan(12);
 
 select has_function(
   'public',
@@ -22,6 +22,30 @@ select ok(
 select ok(
   not has_table_privilege('authenticated', 'gateway_private.blomp_gateway_nonce_claims', 'SELECT'),
   'authenticated cannot read nonce claim table'
+);
+
+select has_function(
+  'public',
+  'purge_expired_blomp_gateway_nonces',
+  array['integer'],
+  'bounded nonce retention RPC exists'
+);
+
+select ok(
+  has_function_privilege('service_role', 'public.purge_expired_blomp_gateway_nonces(integer)', 'EXECUTE'),
+  'service_role can execute nonce retention RPC'
+);
+
+select ok(
+  not has_function_privilege('authenticated', 'public.purge_expired_blomp_gateway_nonces(integer)', 'EXECUTE'),
+  'authenticated cannot execute nonce retention RPC'
+);
+
+insert into gateway_private.blomp_gateway_nonce_claims (
+  source_system, signature_kid, nonce_sha256, expires_at
+) values (
+  'CASH_ZONE', 'pgtap-expired', repeat('d', 64),
+  pg_catalog.clock_timestamp() - interval '1 minute'
 );
 
 set local role service_role;
@@ -46,6 +70,12 @@ select is(
   ),
   false,
   'duplicate claim is rejected atomically'
+);
+
+select is(
+  public.purge_expired_blomp_gateway_nonces(10),
+  1,
+  'bounded retention removes one expired nonce claim'
 );
 
 select throws_ok(
