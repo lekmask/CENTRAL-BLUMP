@@ -38,14 +38,14 @@ const server = createServer(async (req, res) => {
     let raw = "";
     let tooLarge = false;
     for await (const chunk of req) {
+      if (tooLarge) continue;
       raw += chunk;
       if (Buffer.byteLength(raw, "utf8") > MAX_BODY_BYTES) {
         tooLarge = true;
-        break;
+        raw = "";
       }
     }
     if (tooLarge) {
-      req.destroy();
       res.writeHead(413);
       return res.end(JSON.stringify({ error: "BODY_TOO_LARGE" }));
     }
@@ -55,14 +55,20 @@ const server = createServer(async (req, res) => {
       res.writeHead(400);
       return res.end(JSON.stringify({ error: "INVALID_JSON" }));
     }
-    const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
-      auth: { autoRefreshToken: false, persistSession: false }
-    });
-    const result = await verifyAndClaimGatewayEnvelope(
-      envelope,
-      CASH_ZONE_GATEWAY_PUBLIC_KEY,
-      (name, args) => supabase.rpc(name, args)
-    );
+    let result;
+    try {
+      const supabase = createClient(SUPABASE_URL, SUPABASE_SERVICE_ROLE_KEY, {
+        auth: { autoRefreshToken: false, persistSession: false }
+      });
+      result = await verifyAndClaimGatewayEnvelope(
+        envelope,
+        CASH_ZONE_GATEWAY_PUBLIC_KEY,
+        (name, args) => supabase.rpc(name, args)
+      );
+    } catch {
+      res.writeHead(503);
+      return res.end(JSON.stringify({ error: "GATEWAY_UNAVAILABLE" }));
+    }
     if (!result.ok) {
       const status = result.code === "REPLAY_DETECTED" ? 409
         : result.code === "REPLAY_STORE_UNAVAILABLE" ? 503
