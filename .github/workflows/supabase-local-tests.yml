@@ -2,7 +2,7 @@ name: Local Supabase AAL2 database tests
 
 on:
   pull_request:
-    branches: [main, fix/central-assistant-aal2-rpc-guard-2026-12-05]
+    branches: [main, fix/central-assistant-aal2-rpc-guard-2026-12-05, recovery/gateway-replay-main-20261219]
     paths:
       - "supabase/**"
       - ".github/workflows/supabase-local-tests.yml"
