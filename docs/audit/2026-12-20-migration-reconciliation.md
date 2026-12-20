@@ -47,6 +47,11 @@ La migration `20261210070749` établit le défaut `invited` pour les nouveaux me
 
 Lecture des seules métadonnées : `blump_private.storage_accounts` = 0, `blump_private.storage_routes` = 0 et `blump_private.file_objects` = 0. Aucun compte Blomp, routage ou fichier objet n'est actuellement enregistré dans CENTRAL-BLUMP. La connexion externe et la synchronisation mémoire ne sont pas démontrées. Aucun secret Vault n'a été lu et aucune écriture n'a été effectuée.
 
+
+## Agents et tâches — état réel
+
+Le registre live `blump_private.agents` contient 9 agents avec le statut `planned`; `blump_private.tasks` ne contient aucune tâche. Les agents CENTRAL-BLUMP sont donc définis dans le registre mais aucun runtime de tâche actif n'est démontré par ces tables.
+
 ## Critères de clôture
 
 1. Retrouver ou reconstruire depuis une source de confiance le SQL de la migration `20261205014824`.
