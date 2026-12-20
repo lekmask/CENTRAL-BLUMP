@@ -29,7 +29,7 @@ La PR #30 a été fusionnée et a ajouté la documentation de réconciliation ai
 
 ## Contrôles de sécurité
 
-L'advisor Supabase signale 5 fonctions SECURITY DEFINER exécutables par `authenticated` et 15 tables RLS sans politique dans `blump_private`. Ces tables sont dans un schéma privé et l'absence de politique peut être voulue si le schéma n'est pas exposé à PostgREST et si les grants sont limités. Ne pas ajouter de politiques larges sans vérifier l'exposition du schéma, les grants et les fonctions SECURITY DEFINER.
+L'advisor Supabase signale 5 fonctions SECURITY DEFINER exécutables par `authenticated` et 15 tables RLS sans politique dans `blump_private`. Ces tables sont dans un schéma privé. Le contrôle des privilèges confirme que `anon` et `authenticated` n'ont pas le droit USAGE sur `blump_private`, tandis que `service_role` l'a. Le paramètre `pgrst.db_schemas` n'a pas retourné de valeur explicite lors de la lecture. L'absence de politique est donc cohérente avec un schéma backend-only ; ne pas ajouter de politiques larges. Vérifier les grants complets et les fonctions SECURITY DEFINER avant toute modification.
 
 Les cinq fonctions signalées sont :
 - `append_blump_assistant_messages`
