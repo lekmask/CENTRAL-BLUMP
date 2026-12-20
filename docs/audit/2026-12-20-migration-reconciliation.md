@@ -42,6 +42,11 @@ Les trois RPC d'assistant et le helper OWNER utilisent le garde OWNER/AAL2 dans 
 
 La migration `20261210070749` établit le défaut `invited` pour les nouveaux memberships sans modifier les lignes existantes, recrée la table d'invitation si nécessaire, active RLS, limite les droits à `service_role`, et réserve la réclamation atomique à `service_role`. Les colonnes live observées ont bien le défaut `invited` et `pending`.
 
+
+## Memory Cloud / Blomp — état réel
+
+Lecture des seules métadonnées : `blump_private.storage_accounts` = 0, `blump_private.storage_routes` = 0 et `blump_private.file_objects` = 0. Aucun compte Blomp, routage ou fichier objet n'est actuellement enregistré dans CENTRAL-BLUMP. La connexion externe et la synchronisation mémoire ne sont pas démontrées. Aucun secret Vault n'a été lu et aucune écriture n'a été effectuée.
+
 ## Critères de clôture
 
 1. Retrouver ou reconstruire depuis une source de confiance le SQL de la migration `20261205014824`.
