@@ -53,7 +53,7 @@ jobs:
           set -a
           source <(supabase status -o env)
           set +a
-          SUPABASE_URL="$API_URL" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" \\
+          SUPABASE_URL="$API_URL" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" \
             node --test apps/api/src/replay-guard.postgres.integration.test.mjs
 
       - name: Stop local Supabase stack
