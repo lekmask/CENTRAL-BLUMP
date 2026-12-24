@@ -2,7 +2,7 @@ name: Local Supabase AAL2 database tests
 
 on:
   pull_request:
-    branches: [main, fix/central-assistant-aal2-rpc-guard-2026-12-05]
+    branches: [main, fix/central-assistant-aal2-rpc-guard-2026-12-05, recovery/gateway-replay-main-20261219]
     paths:
       - "supabase/**"
       - ".github/workflows/supabase-local-tests.yml"
@@ -45,6 +45,16 @@ jobs:
 
       - name: Run pgTAP database tests against local Postgres
         run: supabase test db
+
+      - name: Run concurrent nonce claim integration test against disposable local Supabase
+        shell: bash
+        run: |
+          # Read ephemeral credentials from the local stack only; never print them.
+          set -a
+          source <(supabase status -o env)
+          set +a
+          SUPABASE_URL="$API_URL" SUPABASE_SERVICE_ROLE_KEY="$SERVICE_ROLE_KEY" \
+            node --test apps/api/src/replay-guard.postgres.integration.test.mjs
 
       - name: Stop local Supabase stack
         if: always()
