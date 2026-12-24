@@ -1,13 +1,14 @@
 import { useEffect, useState } from "react";
 import AssistantPanel from "./AssistantPanel.jsx";
 import BlompStoragePanel from "./BlompStoragePanel.jsx";
+import RsiPanel from "./RsiPanel.jsx";
 import { supabase, supabaseConfigured } from "./supabase";
 import { Activity, Archive, Bot, Cloud, Database, Folder, HardDrive, Home, LockKeyhole, MessageCircle, Settings, ShieldCheck, Users, WifiOff } from "lucide-react";
 
 const nav = [
   ["Vue générale", Home], ["Fichiers", Folder], ["Comptes stockage", HardDrive],
   ["Agents IA", Bot], ["Discussion IA", MessageCircle], ["Mémoire IA", Database], ["Partages", Users],
-  ["Archives", Archive], ["Sécurité", ShieldCheck], ["Activité", Activity], ["Paramètres", Settings]
+  ["Archives", Archive], ["Sécurité", ShieldCheck], ["Activité", Activity], ["Analyse RSI", Activity], ["Paramètres", Settings]
 ];
 
 export default function App() {
@@ -107,7 +108,7 @@ export default function App() {
       <header className="top"><div className="mobile-brand"><Cloud size={19}/> CENTRAL BLOMP</div><div className="breadcrumb">Espace sécurisé <span>/</span> {active}</div><span className="demo-pill demo-pill--demo" title="Les intégrations externes ne sont pas encore validées"><i/> MODE DÉMO</span></header>
       <section className="hero"><div><p className="eyebrow">ÉCOSYSTÈME INDÉPENDANT</p><h1>{active}</h1><p className="sub">Stockage, mémoire et coordination dans un espace unique.</p></div><div className="hero-art"><Cloud size={34}/></div></section>
 
-      {active === "Discussion IA" ? <AssistantPanel /> : active === "Comptes stockage" ? <BlompStoragePanel /> : active === "Vue générale" ? <>
+      {active === "Discussion IA" ? <AssistantPanel /> : active === "Comptes stockage" ? <BlompStoragePanel /> : active === "Analyse RSI" ? <RsiPanel /> : active === "Vue générale" ? <>
         <section className="stats">
           <article><span>Connexion</span><b>{session ? "Établie" : "À établir"}</b><small>Session Supabase</small></article>
           <article><span>Accès OWNER</span><b>{ownerStatus === "active" ? "Actif" : "En attente"}</b><small>Vérification serveur</small></article>
